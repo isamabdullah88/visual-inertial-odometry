@@ -24,16 +24,18 @@ class GroundTruth:
 
         if sequence == "circle":
             self.G2IMU_T = Position(np.array([radius, 0, 0], np.float64))
+            tangle = 4 * np.pi
             # Generate a circular trajectory in 3D space
-            t = np.linspace(0, 4 * np.pi, numsamples)
+            t = np.linspace(0, tangle, numsamples)
             x = radius * np.cos(t)
             y = radius * np.sin(t)
-            z = np.linspace(0, 1, numsamples)  # Gradually increasing height
+            # z = np.linspace(0, 1, numsamples)
+            z = np.ones(numsamples)
             positions = [np.array([x[i], y[i], z[i]]).reshape(-1) for i in range(numsamples)]
 
-            angles = np.linspace(0, -2 * np.pi, numsamples)
+            angles = np.linspace(0, tangle, numsamples)
             for angle in angles:
-                euler = EulerAngles(np.array([angle-np.pi, angle/10, 0]))
+                euler = EulerAngles(np.array([angle-np.pi, 0, 0]))
                 q = euler2quat(euler)
                 orientations.append(q)
 
