@@ -70,7 +70,7 @@ class Quaternion:
         if norm == 0:
             self._logger.error("Attempted to normalize a zero quaternion.")
             raise ValueError("Cannot normalize a zero quaternion")
-        self.array /= norm
+        self.array *= 1.0 / norm
 
     def inverse(self) -> "Quaternion":
         return Quaternion(np.array([-self.x, -self.y, -self.z, self.w]))
