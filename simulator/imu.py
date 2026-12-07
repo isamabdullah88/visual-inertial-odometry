@@ -1,6 +1,7 @@
 import numpy as np
 from numpy.typing import NDArray
-from imu import Quaternion
+from imu import Quaternion, Omega, Acceleration, Velocity, Position, Bias
+from core import AngularVelocity, LinearAcceleration
 import logging
 
 class IMUModel:
@@ -10,13 +11,22 @@ class IMUModel:
         self.hertz = hertz
         self.dt = 1.0 / hertz
         self.noiseomega = noiseomega
-        self.biasomega = biasomega  # Gyroscope bias
+        self.biasomega = Bias(biasomega)  # Gyroscope bias
 
         self.noiseacc = noiseacc
         self.g = np.array([0, 0, -9.81])  # Gravity vector in m/s^2
-        self.biasacc = biasacc  # Accelerometer bias
+        self.biasacc = Bias(biasacc)  # Accelerometer bias
+
+        self.velocity: Velocity = Velocity(np.zeros(3))
+        self.position: Position = Position(np.zeros(3))
+        self.quaternion: Quaternion = Quaternion(np.array([0, 0, 0, 1.0], np.float64))
 
         self._logger = logging.getLogger(name=__class__.__name__)
+
+    def initialize(self, initquat: Quaternion, initvel: Velocity, initpos: Position):
+        self.velocity = initvel.copy()
+        self.position = initpos.copy()
+        self.quaternion = initquat.copy()
 
 
     def quat2omega(self, deltaq: Quaternion, dt: float) -> NDArray[np.float64]:
@@ -43,8 +53,22 @@ class IMUModel:
     def acceleration(self, posprev: NDArray[np.float64], poscurr: NDArray[np.float64], posnext: NDArray[np.float64],
                      quaternion: Quaternion, dt: float) -> NDArray[np.float64]:
         aG = (posnext - 2 * poscurr + posprev) * (1 / (dt ** 2))
-        a = quaternion.rotationmat() @ (aG - self.g) + self.biasacc + self.noiseacc * np.random.randn(3)
+        a = quaternion.rotationmat() @ (aG - self.g) + self.biasacc.array + self.noiseacc * np.random.randn(3)
         return a
+
+
+    def propagate(self, dt: float, angvel: AngularVelocity, acc: LinearAcceleration):
+        omega = Omega(angvel.array)
+        omega.addbias(self.biasomega)
+        acceleration = Acceleration(acc.array)
+        acceleration.addbias(self.biasacc)
+
+        # Propagate quaternion last so that velocity and position are propagated using CURRENT orientation, not the propagated
+        self.velocity.propagate(dt, self.quaternion, acceleration)
+        self.position.propagate(dt, self.quaternion, self.velocity, acceleration)
+        self.quaternion.propagate(dt, omega)
+
+
 
 
     def generate_imu(self, positions: list[NDArray[np.float64]], orientations: list[Quaternion]) -> tuple[list[NDArray[np.float64]], list[NDArray[np.float64]]]:
