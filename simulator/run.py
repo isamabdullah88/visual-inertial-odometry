@@ -30,9 +30,9 @@ def run(RR_LOGING):
 
 
     dtcam = imu_rate / camera_rate
-    simulator = Simulator(ttime=10, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
+    simulator = Simulator(ttime=40, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
                           imu_biasomega=omega_bias_noise, imu_biasacc=acc_bias_noise, pixnoise=pixnoise)
-    gtdata, imudata = simulator.generate("circle", np.pi, radius=5.0)
+    gtdata, imudata = simulator.generate("circle", 3*np.pi, radius=5.0)
 
     gtposs, gtquats = gtdata
     imuaccs, imuomegas = imudata
@@ -62,9 +62,11 @@ def run(RR_LOGING):
     initaccbias = Bias(np.array([0.0, 0.0, 0.0], dtype=np.float64))
     initcov = CovarianceMatrix(np.eye(15, dtype=np.float64)*1e-15)
 
-    imustate = IMUState(initquat.copy(), initvel.copy(), initpos.copy(), initomegabias.copy(), initaccbias.copy(), initcov.copy())
+    # imustate = IMUState(initquat, initvel, initpos, initomegabias, initaccbias, initcov)
 
-    state = StateSim(IMUState(initquat.copy(), initvel.copy(), initpos.copy(), initomegabias.copy(), initaccbias.copy(), initcov.copy()))
+    state = StateSim(IMUState(initquat, initvel, initpos, initomegabias, initaccbias, initcov))
+
+    simulator.imu.initialize(initquat, initvel, initpos)
 
     dt = simulator.imu_dt()
     timestamp = 0.0
@@ -78,19 +80,20 @@ def run(RR_LOGING):
     imu_positions = []
     
     for i in range(1, len(imuaccs)):
-        omega = AngularVelocity(imuomegas[i])
+        angvel = AngularVelocity(imuomegas[i])
         acc = LinearAcceleration(imuaccs[i])
 
-        imustate.propagateIMU(dt, omega.copy(), acc.copy())
-        imustate.propagateIMUCovariance(dt, omega.copy(), acc.copy())
+        # imustate.propagateIMU(dt, omega.copy(), acc.copy())
+        # imustate.propagateIMUCovariance(dt, omega.copy(), acc.copy())
+        simulator.imu.propagate(dt, angvel, acc)
 
-        state.propagate(dt, omega.copy(), acc.copy())
+        state.propagate(dt, angvel, acc)
 
 
 
         if i % dtcam == 0:
             camquat = (simulator.IMU2CAM_quat * gtquats[i])
-            camquat, img, features = simulator.image(imustate.position.array, imustate.quaternion)
+            camquat, img, features = simulator.image(state.imu_state.position.array, state.imu_state.quaternion)
             # cv2.imshow("img-landmarks", img)
             # cv2.waitKey(0)
 
@@ -103,12 +106,13 @@ def run(RR_LOGING):
         state.update()
 
 
-        imu_tracks.append(imustate.position.array)
+
+        imu_tracks.append(simulator.imu.position.array)
 
         if RR_LOGING:
             rr.set_time("time", duration=timestamp)
-            rr.log("estimated/imu_track", rr.LineStrips3D([imu_tracks], colors=[0, 0, 255], radii=0.015))
-            rr.log("estimated/imu_poses", rr.Transform3D(translation=imustate.position.array, mat3x3=imustate.quaternion.rotationmat().T), 
+            rr.log("propagated/imu_track", rr.LineStrips3D([imu_tracks], colors=[0, 0, 255], radii=0.015))
+            rr.log("propagated/imu_poses", rr.Transform3D(translation=simulator.imu.position.array, mat3x3=simulator.imu.quaternion.rotationmat().T), 
                     rr.TransformAxes3D(axis_length=0.25))
 
             rr.log("estimated/filter_track", rr.LineStrips3D([est_positions], colors=[255, 0, 0], radii=0.015))
@@ -126,7 +130,7 @@ def run(RR_LOGING):
         times_sec.append(timestamp*1e-9)
         est_positions.append(state.imu_state.position.array)
         # est_positions.append(np.array([0.0, 0.0, 1.0], dtype=np.float64))
-        imu_positions.append(imustate.position.array)
+        imu_positions.append(simulator.imu.position.array)
         gt_positions.append(gtposs[i])
         poscov = state.P[12:15, 12:15]
         pos_covs.append(poscov)
