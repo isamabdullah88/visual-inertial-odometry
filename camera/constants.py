@@ -16,6 +16,7 @@ NUM_MAX_FEATURES = tracking_config["max_features"]
 MIN_NUM_POINTS_FOR_TRIANGULATION = tracking_config["min_points_for_triangulation"]
 BASELINE_THRESHOLD = tracking_config["baseline_threshold"]
 PARALLAX_THRESHOLD = tracking_config["parallax_threshold"]
+RESIDUAL_NORM_THRESHOLD = tracking_config["residual_norm_threshold"]
 
 
 optimizer_config = config["Optimizer"]
