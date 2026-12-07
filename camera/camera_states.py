@@ -37,7 +37,7 @@ class CameraStates:
         self.states.append(camstate)
 
         if img.ndim != 2:
-            self._logger.warning(f"Input image must be a grayscale image. Received image with shape: {img.shape}. Converting to grayscale.")
+            #self._logger.warning(f"Input image must be a grayscale image. Received image with shape: {img.shape}. Converting to grayscale.")
             img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 
         self.feature_tracks.track(camstate.id, self.previmg, img)
@@ -48,11 +48,11 @@ class CameraStates:
 
     def delete_oldest_state(self):
         if self.numstates == 0:
-            self._logger.warning("No camera states to delete.")
+            #self._logger.warning("No camera states to delete.")
             return
 
         oldest_state = self.states.pop(0)
-        self._logger.info(f"Deleted oldest camera state with id {oldest_state.id}.")
+        #self._logger.info(f"Deleted oldest camera state with id {oldest_state.id}.")
         self.numstates -= 1
 
     def exceeds_window(self) -> bool:
@@ -70,15 +70,15 @@ class CameraStates:
 
     def update(self, marginalize: bool) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         if marginalize:
-            self._logger.info("Marginalizing the oldest camera state to maintain {NUM_RUNNING_CAMERA_STATES} sliding window of states.")
+            #self._logger.info("Marginalizing the oldest camera state to maintain {NUM_RUNNING_CAMERA_STATES} sliding window of states.")
             oldest_state = self.states[0]
             features = self.feature_tracks.features_in_camera(oldest_state.id)
             
-            self._logger.info(f"Residualizing {len(features)} features observed across {len(self.states)} camera states for update.")
+            #self._logger.info(f"Residualizing {len(features)} features observed across {len(self.states)} camera states for update.")
         else:
-            # self._logger.info("Residualizing all complete features without marginalization.")
+            # #self._logger.info("Residualizing all complete features without marginalization.")
             features = self.feature_tracks.complete_features()
-            self._logger.info(f"Completed tracked features: {len(features)}")
+            #self._logger.info(f"Completed tracked features: {len(features)}")
 
         r0, H0 = self.feature_tracks.residualize(features, self.states)
 
@@ -89,7 +89,7 @@ class CameraStates:
             self._logger.error(f"Invalid deltax shape for camera states: {deltax.shape}. Expected shape ({self.STATE_DIM * self.numstates},).")
             raise ValueError("deltax must have the correct shape")
 
-        self._logger.debug(f"Correcting {self.numstates} camera states with deltax: {deltax.shape}")
+        #self._logger.debug(f"Correcting {self.numstates} camera states with deltax: {deltax.shape}")
 
         for i in range(self.numstates):
             idx = i * self.STATE_DIM

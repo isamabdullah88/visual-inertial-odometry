@@ -28,7 +28,7 @@ class FeatureTrack:
 
     def get_point(self, idx: int) -> Point:
         if idx < 0 or idx >= len(self.points):
-            self._logger.warning(f"Index {idx} out of range for feature track {self.featid}. Returning last point.")
+            #self._logger.warning(f"Index {idx} out of range for feature track {self.featid}. Returning last point.")
             return self.points[-1]
         return self.points[idx]
 
@@ -46,12 +46,12 @@ class FeatureTrack:
         for point in self.points:
             if point.camid == camid:
                 return point
-        self._logger.warning(f"Camera ID {camid} not found in feature track {self.featid}.")
+        #self._logger.warning(f"Camera ID {camid} not found in feature track {self.featid}.")
         return None
 
     def minpoints(self) -> bool:
         if self.numpoints < MIN_NUM_POINTS_FOR_TRIANGULATION:
-            self._logger.warning(f"Feature track {self.featid} has less than {MIN_NUM_POINTS_FOR_TRIANGULATION} points. Skipping triangulation.")
+            #self._logger.warning(f"Feature track {self.featid} has less than {MIN_NUM_POINTS_FOR_TRIANGULATION} points. Skipping triangulation.")
             return False
         return True
 
@@ -75,10 +75,10 @@ class FeatureTrack:
         if max_baseline >= BASELINE_THRESHOLD:
             self.camid_first = camid_first
             self.camid_last = camid_last
-            self._logger.info(f"Feature track {self.featid} has sufficient baseline ({max_baseline:.4f} m) between camera states {camid_first} and {camid_last}.")
+            #self._logger.info(f"Feature track {self.featid} has sufficient baseline ({max_baseline:.4f} m) between camera states {camid_first} and {camid_last}.")
             return True
         else:
-            self._logger.warning(f"Feature track {self.featid} has insufficient baseline ({max_baseline:.4f} m). Minimum required is {BASELINE_THRESHOLD:.4f} m.")
+            #self._logger.warning(f"Feature track {self.featid} has insufficient baseline ({max_baseline:.4f} m). Minimum required is {BASELINE_THRESHOLD:.4f} m.")
             return False
 
         

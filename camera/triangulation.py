@@ -31,10 +31,10 @@ class Triangulation:
 
             parallax = np.linalg.norm(pointi - zi_rot[0:2])
             if parallax > PARALLAX_THRESHOLD:
-                self._logger.info(f"Feature track {feature_track.featid} has sufficient parallax ({parallax}) for triangulation.")
+                #self._logger.info(f"Feature track {feature_track.featid} has sufficient parallax ({parallax}) for triangulation.")
                 return True
 
-        self._logger.warning(f"Feature track {feature_track.featid} does not have sufficient parallax for triangulation.")
+        #self._logger.warning(f"Feature track {feature_track.featid} does not have sufficient parallax for triangulation.")
         return False
 
 
@@ -43,20 +43,20 @@ class Triangulation:
         # camstates: All camera states available in the MSCKF state.
 
         camstates_zoned = [id2state(point.camid, camstates) for point in feature_track.points]
-        self._logger.info(f"Triangulating feature track {feature_track.featid} with {feature_track.numpoints} points across {len(camstates_zoned)} observed camera states.")
+        #self._logger.info(f"Triangulating feature track {feature_track.featid} with {feature_track.numpoints} points across {len(camstates_zoned)} observed camera states.")
 
         optimizer = Optimizer(num_iterations=MAX_OPTIMIZER_ITERATIONS, cost_conv_threshold=COST_CONV_THRESHOLD)
 
         # Use the Gauss-Newton method to estimate the 3D position of the feature in the global frame and anchor camera frame {C_0}.
         C0_posf = optimizer.gauss_newton(feature_track, camstates_zoned)
         if C0_posf is None:
-            self._logger.warning(f"Gauss-Newton optimization failed for feature track {feature_track.featid}. Discarding feature.")
+            # self._logger.warning(f"Gauss-Newton optimization failed for feature track {feature_track.featid}. Discarding feature.")
             return np.array([]), np.array([])
         
         G_posf = camstates_zoned[0].quaternion.rotationmat().T @ C0_posf + camstates_zoned[0].position.array
 
-        self._logger.info(f"Triangulated feature {feature_track.featid} at global position: {G_posf}")
-        self._logger.info(f"Running residual and Jacobian computation for feature {feature_track.featid}.")
+        #self._logger.info(f"Triangulated feature {feature_track.featid} at global position: {G_posf}")
+        #self._logger.info(f"Running residual and Jacobian computation for feature {feature_track.featid}.")
 
         r_j = []
         Hf_j = []
@@ -96,7 +96,7 @@ class Triangulation:
         Aj = U[:, 3:]
 
         zeros = Aj.T @ Hf_j
-        self._logger.debug(f"Aj is left null space of Hf_j: {np.sum(zeros)}")
+        #self._logger.debug(f"Aj is left null space of Hf_j: {np.sum(zeros)}")
         
         r0 = (Aj.T @ r_j).reshape(-1)
         H0 = Aj.T @ Hx_j
