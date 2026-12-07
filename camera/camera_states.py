@@ -1,4 +1,5 @@
 
+import cv2
 import numpy as np
 from numpy.typing import NDArray
 from imu import Position, Quaternion, IMU_STATE_DIMS
@@ -16,7 +17,7 @@ class CameraStates:
         self.numstates = 0
         self.camera_sensor = _CameraSensor()
         self.sigma_noise = _CameraSensor().noise_density**2
-        self.quaternion_IMU2C = Quaternion(self.camera_sensor.getquaternion())
+        self.quaternion_IMU2C = self.camera_sensor.getquaternion()
         self.position_CinIMU = Position(self.camera_sensor.getposition())
         self.states: list[CameraState] = []
         self.previmg: NDArray[np.uint8] | None = None
@@ -36,8 +37,9 @@ class CameraStates:
         self.states.append(camstate)
 
         if img.ndim != 2:
-            self._logger.error(f"Input image must be a grayscale image. Received image with shape: {img.shape}")
-            raise ValueError("Input image must be a grayscale image.")
+            self._logger.warning(f"Input image must be a grayscale image. Received image with shape: {img.shape}. Converting to grayscale.")
+            img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+
         self.feature_tracks.track(camstate.id, self.previmg, img)
 
         self.previmg = img
@@ -74,8 +76,9 @@ class CameraStates:
             
             self._logger.info(f"Residualizing {len(features)} features observed across {len(self.states)} camera states for update.")
         else:
-            self._logger.info("Residualizing all complete features without marginalization.")
+            # self._logger.info("Residualizing all complete features without marginalization.")
             features = self.feature_tracks.complete_features()
+            self._logger.info(f"Completed tracked features: {len(features)}")
 
         r0, H0 = self.feature_tracks.residualize(features, self.states)
 

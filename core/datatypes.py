@@ -32,6 +32,9 @@ class AngularVelocity:
     def wz(self) -> float:
         return self.array[2]
 
+    def copy(self) -> "AngularVelocity":
+        return AngularVelocity(self.array.copy())
+
 @dataclass(frozen=True, slots=True)
 class LinearAcceleration:
     array: NDArray[np.float64]
@@ -45,5 +48,8 @@ class LinearAcceleration:
     @property
     def az(self) -> float:
         return self.array[2]
+
+    def copy(self) -> "LinearAcceleration":
+        return LinearAcceleration(self.array.copy())
 
 

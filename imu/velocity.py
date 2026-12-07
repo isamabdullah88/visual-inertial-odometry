@@ -31,6 +31,9 @@ class Velocity:
     def vz(self) -> float:
         return self.array[2]
 
+    def copy(self) -> "Velocity":
+        return Velocity(self.array.copy())
+
 
     def propagate(self, dt: float, quaternion: Quaternion, acc: Acceleration):
         # acc = Acceleration(linacc.array)

@@ -13,6 +13,9 @@ class CovarianceMatrix:
 
         self.Q = self.QMatrix(NoiseOmega().NOISE, NoiseOmega().BIAS, NoiseAcc().NOISE, NoiseAcc().BIAS)
 
+    def copy(self) -> "CovarianceMatrix":
+        return CovarianceMatrix(self.matrix.copy())
+
     def FMatrix(self, omega: Omega, acc: Acceleration, quat: Quaternion):
         F = np.zeros((15, 15))
         F[0:3, 0:3] = -omega.skew()

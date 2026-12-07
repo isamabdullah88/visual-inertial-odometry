@@ -27,6 +27,9 @@ class Acceleration:
     def g(self) -> NDArray[np.float64]:
         return np.array([0, 0, -9.81])
 
+    def copy(self) -> "Acceleration":
+        return Acceleration(self.array.copy())
+
     def addbias(self, bias: Bias):
         self.array = self.array - bias.array
 

@@ -50,11 +50,11 @@ class Simulator:
     def image(self, gtpos: NDArray[np.float64], gtquat: Quaternion, width: int, height: int) -> tuple[Quaternion, NDArray[np.uint8]]:
         quat = (self.IMU2CAM_quat * gtquat) # In JPL convention, quaternion composition goes left to right 
         C_G_R = quat.rotationmat()
-        img = self.camera.project2img(C_G_R, gtpos, width, height, self.house3d["panels"], self.pxl_noise)
+        img = self.camera.project2img(C_G_R, gtpos, width, height, self.house3d["panels"], 0.0)
         return quat, img
 
-    def generate(self, sequence: str, radius: float = 5.0) -> tuple[tuple[list[np.ndarray], list[Quaternion]], tuple[list[np.ndarray], list[np.ndarray]]]:
-        gtdata = self.gt.generate_gt(sequence, self.ttime, radius)
+    def generate(self, sequence: str, tangle: float, radius: float = 5.0) -> tuple[tuple[list[np.ndarray], list[Quaternion]], tuple[list[np.ndarray], list[np.ndarray]]]:
+        gtdata = self.gt.generate_gt(sequence, self.ttime, tangle,radius)
         imudata = self.imu.generate_imu(gtdata[0], gtdata[1])
 
         gtdata = (gtdata[0][1:-1], gtdata[1][1:-1])

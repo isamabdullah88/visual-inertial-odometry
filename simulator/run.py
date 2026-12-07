@@ -2,39 +2,54 @@ import cv2
 import numpy as np
 import rerun as rr
 
-from imu import IMUState, Position, Velocity, CovarianceMatrix, Bias, Quaternion, euler2quat
-from core import AngularVelocity, LinearAcceleration, EulerAngles
+from imu import IMUState, Position, Velocity, CovarianceMatrix, Bias
+from state import State
+from core import AngularVelocity, LinearAcceleration
 from .simulator import Simulator
-from .object3d import make_solid_3d_house
 
 from core import setup_logging
 import logging
+import json
 
-from simulator import simulator
-
-def run():
+def run(RR_LOGING):
     setup_logging()
     logger = logging.getLogger(__name__)
 
-    simulator = Simulator(ttime=10, imu_rate=200, gt_rate=200)
-    gtdata, imudata = simulator.generate("circle", radius=10.0)
+    with open("config.json", "r") as f:
+        config = json.load(f)
+
+    gt_rate = config["IMU"]["rate"]
+    imu_rate = config["IMU"]["rate"]
+    camera_rate = config["Camera"]["rate"]
+    omega_noise = config["IMU"]["noise"]["gyro"]
+    acc_noise = config["IMU"]["noise"]["accel"]
+    omega_bias_noise = config["IMU"]["bias"]["gyro"]
+    acc_bias_noise = config["IMU"]["bias"]["accel"]
+    pixel_noise_std = config["Camera"]["noise_density"]
+
+
+    dtcam = imu_rate / camera_rate
+    simulator = Simulator(ttime=20, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
+                          imu_biasomega=omega_bias_noise, imu_biasacc=acc_bias_noise, pxl_noise=pixel_noise_std)
+    gtdata, imudata = simulator.generate("circle", 2*np.pi, radius=10.0)
 
     gtposs, gtquats = gtdata
     imuaccs, imuomegas = imudata
 
-    rr.log("ground_truth/world_frame", rr.Transform3D(translation=simulator.G_pos, mat3x3=simulator.G_orientation.rotationmat()), 
-            rr.TransformAxes3D(axis_length=0.5), static=True)
-
     house = simulator.house3d
 
-    rr.log(
-        "ground_truth/house", 
-        rr.Mesh3D(
-            vertex_positions=house["vertices"],
-            triangle_indices=house["triangles"],
-            vertex_colors=house["vertex_colors"],
-            vertex_normals=house["vertex_normals"]
-        ), static=True)
+    if RR_LOGING:
+        rr.log("ground_truth/world_frame", rr.Transform3D(translation=simulator.G_pos, mat3x3=simulator.G_orientation.rotationmat()), 
+                rr.TransformAxes3D(axis_length=0.5), static=True)
+
+        rr.log(
+            "ground_truth/house", 
+            rr.Mesh3D(
+                vertex_positions=house["vertices"],
+                triangle_indices=house["triangles"],
+                vertex_colors=house["vertex_colors"],
+                vertex_normals=house["vertex_normals"]
+            ), static=True)
 
     dt = simulator.gt_dt()
     logger.info(f"Ground truth dt: {dt:.6f} s, IMU dt: {simulator.imu_dt():.6f} s")
@@ -47,48 +62,93 @@ def run():
     initaccbias = Bias(np.array([0.0, 0.0, 0.0], dtype=np.float64))
     initcov = CovarianceMatrix(np.eye(15, dtype=np.float64)*1e-15)
 
-    imustate = IMUState(initquat, initvel, initpos, initomegabias, initaccbias, initcov)
-    # state = State(imustate)
+    imustate = IMUState(initquat.copy(), initvel.copy(), initpos.copy(), initomegabias.copy(), initaccbias.copy(), initcov.copy())
+
+    state = State(IMUState(initquat.copy(), initvel.copy(), initpos.copy(), initomegabias.copy(), initaccbias.copy(), initcov.copy()))
+
 
     dt = simulator.imu_dt()
     timestamp = 0.0
     imu_tracks = []
-    K = np.array([[500, 0, 250],
-                  [0, 400, 200],
-                  [0, 0, 1]], dtype=np.float64)
+    # RR_LOGING = False
+
+    times_sec = []
+    est_positions = []
+    gt_positions = []
+    pos_covs = []
+    imu_positions = []
     
     for i in range(1, len(imuaccs)):
         omega = AngularVelocity(imuomegas[i])
         acc = LinearAcceleration(imuaccs[i])
 
-        imustate.propagateIMU(dt, omega, acc)
-        imustate.propagateIMUCovariance(dt, omega, acc)
+        imustate.propagateIMU(dt, omega.copy(), acc.copy())
+        imustate.propagateIMUCovariance(dt, omega.copy(), acc.copy())
 
-        # C_G_R = (imustate.quaternion * euler2quat(EulerAngles(np.array([0, -np.pi/2, 0], np.float64)))).rotationmat().T
-        # img = render_solid_house_frame(C_G_R, imustate.position.array, K, 500, 400, house["panels"], 0)
+        state.propagate(dt, omega.copy(), acc.copy())
 
-        camquat = (simulator.IMU2CAM_quat * gtquats[i])
-        rr.log("measured/camera", rr.Transform3D(translation=gtposs[i], mat3x3=camquat.rotationmat().T), rr.TransformAxes3D(axis_length=0.45))
-        camquat, img = simulator.image(imustate.position.array, imustate.quaternion, 650, 400)
-        cv2.imshow("House Frame", img)
-        cv2.waitKey(0)
 
-        rr.set_time("time", duration=timestamp)
+
+        if i % dtcam == 0:
+            camquat = (simulator.IMU2CAM_quat * gtquats[i])
+            camquat, img = simulator.image(imustate.position.array, imustate.quaternion, 640, 480)
+            # cv2.imshow("House Frame", img)
+            # cv2.waitKey(0)
+
+            if RR_LOGING:
+                rr.log("measured/camera", rr.Transform3D(translation=gtposs[i], mat3x3=camquat.rotationmat().T), rr.TransformAxes3D(axis_length=0.45))
+                rr.log("camera/image", rr.Image(img, color_model="BGR"))
+                
+            state.augment(img)
+
+        state.update()
+
 
         imu_tracks.append(imustate.position.array)
-        rr.log("estimated/track", rr.LineStrips3D([imu_tracks], colors=[50, 220, 100], radii=0.0015))
-        rr.log("estimated/imu_poses", rr.Transform3D(translation=imustate.position.array, mat3x3=imustate.quaternion.rotationmat().T), 
-                rr.TransformAxes3D(axis_length=0.25))
 
-        rr.log("ground_truth/track", rr.LineStrips3D([gtposs[:i]], colors=[200, 220, 100], radii=0.0015))
-        rr.log("ground_truth/poses", rr.Transform3D(translation=gtposs[i], mat3x3=gtquats[i].rotationmat().T), 
-                rr.TransformAxes3D(axis_length=0.35))
+        if RR_LOGING:
+            rr.set_time("time", duration=timestamp)
+            rr.log("estimated/imu_track", rr.LineStrips3D([imu_tracks], colors=[0, 0, 255], radii=0.015))
+            rr.log("estimated/imu_poses", rr.Transform3D(translation=imustate.position.array, mat3x3=imustate.quaternion.rotationmat().T), 
+                    rr.TransformAxes3D(axis_length=0.25))
+
+            rr.log("estimated/filter_track", rr.LineStrips3D([est_positions], colors=[255, 0, 0], radii=0.015))
+            if state.camera_states.states:
+                rr.log("estimated/camera_pose", rr.Transform3D(translation=state.camera_states.states[0].position.array, mat3x3=state.camera_states.states[0].quaternion.rotationmat().T), 
+                        rr.TransformAxes3D(axis_length=0.25))
+
+            rr.log("ground_truth/track", rr.LineStrips3D([gtposs[:i]], colors=[0, 255, 0], radii=0.015))
+            rr.log("ground_truth/poses", rr.Transform3D(translation=gtposs[i], mat3x3=gtquats[i].rotationmat().T), 
+                    rr.TransformAxes3D(axis_length=0.35))
 
         timestamp += dt
+        # logger.info(f"Esimtaed position: {state.imu_state.position.array}, IMU position: {imustate.position.array}, Ground truth position: {gtposs[i]}")
+
+        times_sec.append(timestamp*1e-9)
+        est_positions.append(state.imu_state.position.array)
+        # est_positions.append(np.array([0.0, 0.0, 1.0], dtype=np.float64))
+        imu_positions.append(imustate.position.array)
+        gt_positions.append(gtposs[i])
+        poscov = state.P[12:15, 12:15]
+        pos_covs.append(poscov)
+
+
+
+    times_sec = np.array(times_sec)
+    est_positions = np.array(est_positions)
+    gt_positions = np.array(gt_positions)
+    pos_covs = np.array(pos_covs)
+    imu_positions = np.array(imu_positions)
+
+    from integration.state_visualize import plot_trajectory
+    plot_trajectory(times_sec-times_sec[0], gt_positions, imu_positions, est_positions, pos_covs)
 
 
 if __name__ == "__main__":
-    rr.init("ground_truth", spawn=True)
-    rr.log("/", rr.ViewCoordinates.RIGHT_HAND_Z_UP, static=True)
+    RR_LOGING = True
 
-    run()
+    if RR_LOGING:
+        rr.init("ground_truth", spawn=True)
+        rr.log("/", rr.ViewCoordinates.RIGHT_HAND_Z_UP, static=True)
+
+    run(RR_LOGING)

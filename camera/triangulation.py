@@ -1,7 +1,7 @@
 import numpy as np
 from numpy.typing import NDArray
 
-from .constants import CAM_STATE_DIMS, NUM_OPTIMIZER_ITERATIONS, CONVERGENCE_THRESHOLD, PARALLAX_THRESHOLD
+from .constants import CAM_STATE_DIMS, MAX_OPTIMIZER_ITERATIONS, COST_CONV_THRESHOLD, PARALLAX_THRESHOLD
 from imu import Position, IMU_STATE_DIMS
 from .camera_state import CameraState
 from .optimizer import Optimizer
@@ -16,11 +16,13 @@ class Triangulation:
 
     def parallax_gate(self, feature_track: FeatureTrack, camstates: list[CameraState]) -> bool:
         # Check if the atleast two features in the feature track have sufficient rotation-compensated parallax for triangulation.
-        point0 = feature_track.get_point(0).undistort().pixel2normalized()
+        # point0 = feature_track.get_point(0).undistort().pixel2normalized()
+        point0 = feature_track.get_point(0).pixel2normalized()
         cam0 = id2state(feature_track.get_point(0).camid, camstates)
         G_C0_R = cam0.quaternion.rotationmat()
         for i in range(1, feature_track.numpoints):
-            pointi = feature_track.get_point(i).undistort().pixel2normalized()
+            # pointi = feature_track.get_point(i).undistort().pixel2normalized()
+            pointi = feature_track.get_point(i).pixel2normalized()
             cami = id2state(feature_track.get_point(i).camid, camstates)
 
             Ci_C0_R = cami.quaternion.rotationmat() @ G_C0_R.T
@@ -43,7 +45,7 @@ class Triangulation:
         camstates_zoned = [id2state(point.camid, camstates) for point in feature_track.points]
         self._logger.info(f"Triangulating feature track {feature_track.featid} with {feature_track.numpoints} points across {len(camstates_zoned)} observed camera states.")
 
-        optimizer = Optimizer(num_iterations=NUM_OPTIMIZER_ITERATIONS, convergence_threshold=CONVERGENCE_THRESHOLD)
+        optimizer = Optimizer(num_iterations=MAX_OPTIMIZER_ITERATIONS, cost_conv_threshold=COST_CONV_THRESHOLD)
 
         # Use the Gauss-Newton method to estimate the 3D position of the feature in the global frame and anchor camera frame {C_0}.
         C0_posf = optimizer.gauss_newton(feature_track, camstates_zoned)
@@ -69,7 +71,8 @@ class Triangulation:
             xhat, yhat, zhat = Ci_posf
 
             pointi = feature_track.get_point(i)
-            zi = pointi.undistort().pixel2normalized()
+            # zi = pointi.undistort().pixel2normalized()
+            zi = pointi.pixel2normalized()
             zihat = np.array([xhat/zhat, yhat/zhat])
 
             ri = zi - zihat

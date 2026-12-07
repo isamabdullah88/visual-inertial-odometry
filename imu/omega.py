@@ -37,6 +37,9 @@ class Omega:
     def norm(self) -> float:
         return float(np.linalg.norm(self.array))
 
+    def copy(self) -> "Omega":
+        return Omega(self.array.copy())
+
     def addbias(self, bias: Bias):
         self.array = self.array - bias.array
 

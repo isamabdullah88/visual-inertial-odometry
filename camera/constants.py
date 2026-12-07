@@ -1,19 +1,26 @@
+import json
 
+with open("config.json", "r") as f:
+    config = json.load(f)
+
+tracking_config = config["Tracking"]
 # Camera State params
 CAM_STATE_DIMS: int = 6
-NUM_ACTIVE_FEATURES_THRESHOLD = 80
-NUM_RUNNING_CAMERA_STATES = 10
-PIXEL_NOISE_STD = 1.5
+NUM_ACTIVE_FEATURES_THRESHOLD = tracking_config["max_features"] * 0.8
+NUM_RUNNING_CAMERA_STATES = tracking_config["max_running_camera_states"]
+# PIXEL_NOISE_STD = tracking_config["pixel_noise_std"]
+
 
 # Triangulation params
-NUM_MAX_FEATURES = 100
-MIN_NUM_POINTS_FOR_TRIANGULATION = 5
-BASELINE_THRESHOLD = 0.05
-PARALLAX_THRESHOLD = 0.005
+NUM_MAX_FEATURES = tracking_config["max_features"]
+MIN_NUM_POINTS_FOR_TRIANGULATION = tracking_config["min_points_for_triangulation"]
+BASELINE_THRESHOLD = tracking_config["baseline_threshold"]
+PARALLAX_THRESHOLD = tracking_config["parallax_threshold"]
 
 
+optimizer_config = config["Optimizer"]
 # Optimizer parameters
-NUM_OPTIMIZER_ITERATIONS = 10
-CONVERGENCE_THRESHOLD = 1e-5
-PSI_CONVERGENCE_THRESHOLD = 1e-5
-DAMPING_FACTOR = 1e-8
+MAX_OPTIMIZER_ITERATIONS = optimizer_config["max_iterations"]
+COST_CONV_THRESHOLD = optimizer_config["cost_conv_threshold"]
+PSI_CONV_THRESHOLD = optimizer_config["psi_conv_threshold"]
+DAMPING_FACTOR = optimizer_config["damping_factor"]
