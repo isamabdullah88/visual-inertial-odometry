@@ -9,7 +9,7 @@ class GroundTruth:
         self.hertz = hertz
         self.dt = 1.0 / hertz
 
-    def generate_gt(self, sequence: str, ttime: int = 100, radius: float = 5.0) -> tuple[list[NDArray[np.float64]], list[Quaternion]]:
+    def generate_gt(self, sequence: str, ttime: int = 100, tangle: float = 2 * np.pi, radius: float = 5.0) -> tuple[list[NDArray[np.float64]], list[Quaternion]]:
 
         positions = []
         orientations = []
@@ -24,13 +24,15 @@ class GroundTruth:
 
         if sequence == "circle":
             self.G2IMU_T = Position(np.array([radius, 0, 0], np.float64))
-            tangle = 4 * np.pi
+            # tangle = 2 * np.pi
             # Generate a circular trajectory in 3D space
             t = np.linspace(0, tangle, numsamples)
-            x = radius * np.cos(t)
+            # radii = np.linspace(radius-2, radius, numsamples)
+            radii = radius - 0.5 + 0.5*np.sin(t)
+            x = radii * np.cos(t)
             y = radius * np.sin(t)
-            # z = np.linspace(0, 1, numsamples)
-            z = np.ones(numsamples)
+            z = 2 + 0.5 * np.cos(8*t)
+            # z = np.ones(numsamples)
             positions = [np.array([x[i], y[i], z[i]]).reshape(-1) for i in range(numsamples)]
 
             angles = np.linspace(0, tangle, numsamples)
