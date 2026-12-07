@@ -49,6 +49,9 @@ class Quaternion:
             return NotImplemented
         return np.allclose(self.array, other.array)
 
+    def copy(self) -> "Quaternion":
+        return Quaternion(self.array.copy())
+
     @property
     def x(self) -> float:
         return self.array[0]
@@ -105,7 +108,9 @@ class Quaternion:
         if deltax.shape[0] != 3:
             self._logger.error(f"Invalid deltax shape for quaternion correction: {deltax.shape}. Expected shape (3,).")
             raise ValueError("deltax must be a 3-element array")
-        deltaquat = 1/(1 + 1/4 * np.dot(deltax, deltax)) * np.array([deltax[0], deltax[1], deltax[2], 1.0])
+        self._logger.debug(f"Correcting quaternion with deltax: {deltax}")
+        # deltaquat = 1/(1 + 1/4 * np.dot(deltax, deltax)) * np.array([deltax[0], deltax[1], deltax[2], 1.0])
+        deltaquat = 0.5 * np.array([deltax[0], deltax[1], deltax[2], 2.0])
         self.array = (Quaternion(deltaquat) * self).array
         self.normalize()
 
