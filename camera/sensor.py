@@ -48,6 +48,7 @@ class _CameraSensor:
 
     def getquaternion(self) -> Quaternion:
         # return np.array(list(self.rotation))
+        # TODO: Remove this hardcoded rotation.
         return euler2quat(EulerAngles(np.array([-np.pi/2, 0, 0], np.float64))) * euler2quat(EulerAngles(np.array([0, np.pi/2, 0], np.float64)))
 
     def getintrinsics(self) -> NDArray[np.float64]:
