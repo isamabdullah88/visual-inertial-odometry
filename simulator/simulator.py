@@ -1,15 +1,15 @@
+from camera.point import Point
 from imu import Quaternion, euler2quat
 from core import EulerAngles
 import numpy as np
 from numpy.typing import NDArray
 
-from .object3d import make_solid_3d_house
-
 from .groundtruth import GroundTruth
 from .imu import IMUModel
 from .camera import CameraModel
-from .tracking import TrackingModel
+from .tracking import TrackingSim
 
+import json
 import rerun as rr
 
 class Simulator:
@@ -27,6 +27,9 @@ class Simulator:
         self.ttime = ttime
 
         # self.house3d = make_solid_3d_house()
+        with open("config.json", "r") as f:
+            config = json.load(f)
+        camera_config = config["Camera"]
 
         self.imu_noiseomega = imu_noiseomega
         self.imu_noiseacc = imu_noiseacc
@@ -35,8 +38,13 @@ class Simulator:
 
         self.gt = GroundTruth(hertz=gt_rate)
         self.imu = IMUModel(hertz=imu_rate, noiseomega=self.imu_noiseomega, noiseacc=self.imu_noiseacc)
-        self.camera = CameraModel()
-        self.tracking = TrackingModel()
+        self.camera = CameraModel(
+            fu=camera_config["fu"],
+            fv=camera_config["fv"],
+            cu=camera_config["cu"],
+            cv=camera_config["cv"]
+        )
+        self.tracking = TrackingSim()
         self.landmarks3D = self.tracking.landmarks3D
         self.pixnoise = pixnoise
 
@@ -46,14 +54,14 @@ class Simulator:
     def gt_dt(self):
         return 1.0 / self.gt_rate
 
-    def image(self, gtpos: NDArray[np.float64], gtquat: Quaternion) -> tuple[Quaternion, NDArray[np.uint8]]:
+    def image(self, gtpos: NDArray[np.float64], gtquat: Quaternion) -> tuple[Quaternion, NDArray[np.uint8], list[tuple[int, Point]]]:
         quat = (self.IMU2CAM_quat * gtquat) # In JPL convention, quaternion composition right to left
         C_G_R = quat.rotationmat()
         # G_pos_C = np.zeros(3)
         
         img, features = self.camera.project2img(self.landmarks3D, gtpos, C_G_R, self.pixnoise)
         
-        return quat, img
+        return quat, img, features
 
     def generate(self, sequence: str, tangle: float, radius: float = 5.0) -> tuple[tuple[list[np.ndarray], list[Quaternion]], tuple[list[np.ndarray], list[np.ndarray]]]:
         gtdata = self.gt.generate_gt(sequence, self.ttime, tangle,radius)
