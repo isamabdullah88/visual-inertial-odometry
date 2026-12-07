@@ -3,7 +3,8 @@ import numpy as np
 import rerun as rr
 
 from imu import IMUState, Position, Velocity, CovarianceMatrix, Bias
-from state import State
+# from state import State
+from .state import StateSim
 from core import AngularVelocity, LinearAcceleration
 from .simulator import Simulator
 
@@ -29,9 +30,9 @@ def run(RR_LOGING):
 
 
     dtcam = imu_rate / camera_rate
-    simulator = Simulator(ttime=20, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
+    simulator = Simulator(ttime=10, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
                           imu_biasomega=omega_bias_noise, imu_biasacc=acc_bias_noise, pixnoise=pixnoise)
-    gtdata, imudata = simulator.generate("circle", 2*np.pi, radius=5.0)
+    gtdata, imudata = simulator.generate("circle", np.pi, radius=5.0)
 
     gtposs, gtquats = gtdata
     imuaccs, imuomegas = imudata
@@ -63,7 +64,7 @@ def run(RR_LOGING):
 
     imustate = IMUState(initquat.copy(), initvel.copy(), initpos.copy(), initomegabias.copy(), initaccbias.copy(), initcov.copy())
 
-    state = State(IMUState(initquat.copy(), initvel.copy(), initpos.copy(), initomegabias.copy(), initaccbias.copy(), initcov.copy()))
+    state = StateSim(IMUState(initquat.copy(), initvel.copy(), initpos.copy(), initomegabias.copy(), initaccbias.copy(), initcov.copy()))
 
     dt = simulator.imu_dt()
     timestamp = 0.0
@@ -89,7 +90,7 @@ def run(RR_LOGING):
 
         if i % dtcam == 0:
             camquat = (simulator.IMU2CAM_quat * gtquats[i])
-            camquat, img = simulator.image(imustate.position.array, imustate.quaternion)
+            camquat, img, features = simulator.image(imustate.position.array, imustate.quaternion)
             # cv2.imshow("img-landmarks", img)
             # cv2.waitKey(0)
 
@@ -97,9 +98,9 @@ def run(RR_LOGING):
                 rr.log("measured/camera", rr.Transform3D(translation=gtposs[i], mat3x3=camquat.rotationmat().T), rr.TransformAxes3D(axis_length=0.45))
                 rr.log("camera/image", rr.Image(img, color_model="BGR"))
                 
-            # state.augment(img)
+            state.augment(features)
 
-        # state.update()
+        state.update()
 
 
         imu_tracks.append(imustate.position.array)
@@ -138,8 +139,8 @@ def run(RR_LOGING):
     pos_covs = np.array(pos_covs)
     imu_positions = np.array(imu_positions)
 
-    # from integration.state_visualize import plot_trajectory
-    # plot_trajectory(times_sec-times_sec[0], gt_positions, imu_positions, est_positions, pos_covs)
+    from integration.state_visualize import plot_trajectory
+    plot_trajectory(times_sec-times_sec[0], gt_positions, imu_positions, est_positions, pos_covs)
 
 
 if __name__ == "__main__":
