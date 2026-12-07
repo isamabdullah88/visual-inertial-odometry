@@ -46,7 +46,7 @@ class IMUModel:
         a = quaternion.rotationmat() @ (aG - self.g) + self.biasacc + self.noiseacc * np.random.randn(3)
         return a
 
-        
+
     def generate_imu(self, positions: list[NDArray[np.float64]], orientations: list[Quaternion]) -> tuple[list[NDArray[np.float64]], list[NDArray[np.float64]]]:
         numsamples = len(positions)
         

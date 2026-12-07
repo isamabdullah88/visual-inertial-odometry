@@ -153,3 +153,37 @@ def make_solid_3d_house(center=np.array([0.0, 0.0, 0.0]), scale=1.0):
         "panels": panels,
     }
     return mesh
+
+def make_calibration_cube(center=np.array([0.0, 0.0, 1.0]), size=2.0, grid_res=9):
+    """
+    Creates a convex 3D cube of points with exact outward normals.
+    Convexity guarantees that backface culling is 100% sufficient for occlusion.
+    """
+    pts = []
+    normals = []
+    
+    s = size / 2.0
+    # Define the 6 faces: (origin, u_vec, v_vec, outward_normal)
+    faces = [
+        (np.array([-s, -s, -s]), np.array([2*s, 0, 0]), np.array([0, 2*s, 0]), np.array([0, 0, -1])), # Bottom
+        (np.array([-s, -s,  s]), np.array([2*s, 0, 0]), np.array([0, 2*s, 0]), np.array([0, 0, 1])),  # Top
+        (np.array([-s, -s, -s]), np.array([2*s, 0, 0]), np.array([0, 0, 2*s]), np.array([0, -1, 0])), # Front
+        (np.array([-s,  s, -s]), np.array([2*s, 0, 0]), np.array([0, 0, 2*s]), np.array([0, 1, 0])),  # Back
+        (np.array([-s, -s, -s]), np.array([0, 2*s, 0]), np.array([0, 0, 2*s]), np.array([-1, 0, 0])), # Left
+        (np.array([ s, -s, -s]), np.array([0, 2*s, 0]), np.array([0, 0, 2*s]), np.array([1, 0, 0])),  # Right
+    ]
+    
+    for origin, u_vec, v_vec, normal in faces:
+        # Avoid placing points exactly on the sharp edges to prevent aliasing
+        us = np.linspace(0.05, 0.95, grid_res)
+        vs = np.linspace(0.05, 0.95, grid_res)
+        uu, vv = np.meshgrid(us, vs)
+        
+        grid_pts = origin + uu.ravel()[:, None] * u_vec + vv.ravel()[:, None] * v_vec
+        pts.append(grid_pts)
+        normals.append(np.tile(normal, (len(grid_pts), 1)))
+        
+    return {
+        "pts_G": np.vstack(pts) + center,
+        "normals_G": np.vstack(normals)
+    }
