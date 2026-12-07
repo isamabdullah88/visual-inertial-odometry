@@ -47,6 +47,9 @@ class Position:
             return NotImplemented
         return np.allclose(self.array, other.array)
 
+    def copy(self) -> "Position":
+        return Position(self.array.copy())
+
     def skew(self) -> NDArray[np.float64]:
         return np.array([[0, -self.pz, self.py], [self.pz, 0, -self.px], [-self.py, self.px, 0]])
 
@@ -56,4 +59,6 @@ class Position:
     def correct(self, deltax: NDArray[np.float64]):
         if deltax.shape != (3,):
             self._logger.error("deltax must be a 3-element array")
+
+        self._logger.debug(f"Correcting position with deltax: {deltax}.")
         self.array = self.array + deltax
