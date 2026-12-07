@@ -4,7 +4,7 @@ import cv2
 
 from imu import IMU_STATE_DIMS
 from .triangulation import Triangulation
-from .constants import CAM_STATE_DIMS, NUM_ACTIVE_FEATURES_THRESHOLD, NUM_MAX_FEATURES
+from .constants import CAM_STATE_DIMS, NUM_MAX_FEATURES
 from .camera_state import CameraState
 from .feature_track import FeatureTrack, Point
 import logging
@@ -67,9 +67,14 @@ class FeatureTracks:
                 x, y = int(lastpt.array[0]), int(lastpt.array[1])
                 cv2.circle(mask, (x, y), radius=5, color=0, thickness=-1)
 
-        features = np.squeeze(cv2.goodFeaturesToTrack(imgcurr, maxcorners, 0.1, 5, mask=mask))
+        features = cv2.goodFeaturesToTrack(imgcurr, maxcorners, 0.5, 5, mask=mask)
+        if features is None:
+            self._logger.warning(f"No new features found for camera {camid}.")
+            return
+        self._logger.info(f"Initialized features with shape: {features.shape} for camera {camid}.")
+        features = features.reshape(-1, 2)
         for i in range(features.shape[0]):
-            self.tracked_features.append(FeatureTrack(self.numfeatures + i, Point(camid, features[i, :])))
+            self.tracked_features.append(FeatureTrack(self.numfeatures + i, Point(camid, features[i])))
 
         # for i in range(features.shape[0]):
         #     cv2.circle(self.disp_img, features[i, :].astype(int), radius=3, color=(0, 255, 0), thickness=-1)
@@ -109,6 +114,8 @@ class FeatureTracks:
 
         # cv2.imwrite(f"images/{self._imgidx:04d}.png", self.disp_img)
         # self._imgidx += 1
+        # cv2.imshow("Feature Tracking", self.disp_img)
+        # cv2.waitKey(0)
         
         self._logger.info(f"Tracking features for camera {camid}. Active features: {self.numactive_features()}. Total features: {self.numfeatures}.")
 
@@ -124,14 +131,17 @@ class FeatureTracks:
 
             # Make sure the feature has enough points for triangulation
             if not feature.minpoints():
+                self._logger.warning(f"Feature track {feature.featid} does not have enough points for triangulation. Required: {feature.minpoints()}, Found: {feature.numpoints}.")
                 continue
 
             # Camera baseline gate
             if not feature.camera_baseline(camstates):
+                self._logger.warning(f"Feature track {feature.featid} does not have sufficient camera baseline for triangulation.")
                 continue
 
             # Rotation-compensated parallax gate
             if not self.triangulator.parallax_gate(feature, camstates):
+                self._logger.warning(f"Feature track {feature.featid} does not have sufficient parallax for triangulation.")
                 continue
 
             # write = True
@@ -143,6 +153,10 @@ class FeatureTracks:
             if (r0_.shape[0] > 0) and (H0_.shape[0] > 0):
                 r0 = np.concatenate((r0, r0_))
                 H0 = np.vstack((H0, H0_))
+
+            if np.linalg.norm(r0_) > 1e-3:
+                self._logger.warning(f"Feature track {feature.featid} has large residual norm: {np.linalg.norm(r0_)}. Discarding feature.")
+                continue
 
         # if write:
         #     cv2.imwrite(f"images/{self._imgidx:04d}.png", self.disp_img)
