@@ -2,8 +2,9 @@ import logging
 
 import numpy as np
 from numpy.typing import NDArray
-import cv2
 import math
+
+from camera import Point
 
 class CameraModel:
     def __init__(self, fu: float = 500.0, fv: float = 500.0, cu: float = 320.0, cv: float = 240.0):
@@ -15,15 +16,17 @@ class CameraModel:
         self.height = math.floor(cv * 2)
         self.K = np.array([[fu, 0, cu], [0, fv, cv], [0, 0, 1]])
 
+        self.id = 0
+
         self._logger = logging.getLogger(name=__class__.__name__)
 
     def project2img(self, G_posfs: list[NDArray[np.float64]], G_pos_C: NDArray[np.float64], C_G_R: NDArray[np.float64],
-                    pixnoise: float = 0.0) -> tuple[NDArray[np.uint8], list[list[int]]]:
+                    pixnoise: float = 0.0) -> tuple[NDArray[np.uint8], list[tuple[int, Point]]]:
 
         features = []
         img = np.zeros((self.height, self.width, 3), np.uint8)
 
-        for G_posf in G_posfs:
+        for i, G_posf in enumerate(G_posfs):
             C_posf = C_G_R @ (G_posf - G_pos_C)
 
             X, Y, Z = C_posf[0], C_posf[1], C_posf[2]
@@ -31,10 +34,12 @@ class CameraModel:
             v = math.floor(self.fv * Y/Z + self.cv)
 
             if (0 < u < self.width) and (0 < v < self.height):
-                features.append([u, v])
+                features.append((i, Point(self.id, np.array([u, v], np.float64))))
                 img[v-1:v+1, u-1:u+1] = 255
-                self._logger.debug(f"Projecting 3D point {G_posf} to pixel coordinates (u={u}, v={v})")
+                # #self._logger.debug(f"Projecting 3D point {G_posf} to pixel coordinates (u={u}, v={v})")
 
+        self.id += 1
+        #self._logger.info(f"Projected {len(features)} features onto the image plane.")
         return img, features
 
 
