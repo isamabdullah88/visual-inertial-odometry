@@ -4,7 +4,7 @@ import cv2
 
 from imu import IMU_STATE_DIMS
 from .triangulation import Triangulation
-from .constants import CAM_STATE_DIMS, NUM_MAX_FEATURES
+from .constants import CAM_STATE_DIMS, NUM_MAX_FEATURES, RESIDUAL_NORM_THRESHOLD
 from .camera_state import CameraState
 from .feature_track import FeatureTrack, Point
 import logging
@@ -43,7 +43,7 @@ class FeatureTracks:
         return np.expand_dims(frame_features, axis=1)
 
     def remove_features(self, features: list[FeatureTrack]):
-        self._logger.info(f"Removing features after being tracked.")
+        #self._logger.info(f"Removing features after being tracked.")
         for feature in features:
             if feature in self.tracked_features:
                 self.tracked_features.remove(feature)
@@ -69,9 +69,9 @@ class FeatureTracks:
 
         features = cv2.goodFeaturesToTrack(imgcurr, maxcorners, 0.5, 5, mask=mask)
         if features is None:
-            self._logger.warning(f"No new features found for camera {camid}.")
+            #self._logger.warning(f"No new features found for camera {camid}.")
             return
-        self._logger.info(f"Initialized features with shape: {features.shape} for camera {camid}.")
+        #self._logger.info(f"Initialized features with shape: {features.shape} for camera {camid}.")
         features = features.reshape(-1, 2)
         for i in range(features.shape[0]):
             self.tracked_features.append(FeatureTrack(self.numfeatures + i, Point(camid, features[i])))
@@ -91,7 +91,7 @@ class FeatureTracks:
         imgcurr = np.array(self._clahe.apply(imgcurr), dtype=np.uint8)
 
         if imgprev is None or self.numactive_features() == 0:
-            self._logger.info(f"Initializing features for camera {camid}.")
+            #self._logger.info(f"Initializing features for camera {camid}.")
             self.init_features(imgcurr, camid, NUM_MAX_FEATURES)
             return
 
@@ -105,10 +105,10 @@ class FeatureTracks:
                 cv2.circle(self.disp_img, np.squeeze(pts[i, :]).astype(int), radius=3, color=(0, 255, 0), thickness=-1)
             else:
                 self.tracked_features[i].deactivate()
-                self._logger.info(f"Feature {i} lost, removing from tracked features.")
+                #self._logger.info(f"Feature {i} lost, removing from tracked features.")
 
         # if self.numactive_features() < NUM_ACTIVE_FEATURES_THRESHOLD:
-        #     self._logger.warning(f"Active features below threshold ({self.numactive_features()} < {NUM_ACTIVE_FEATURES_THRESHOLD}), adding new features.")
+        #     #self._logger.warning(f"Active features below threshold ({self.numactive_features()} < {NUM_ACTIVE_FEATURES_THRESHOLD}), adding new features.")
 
         self.init_features(imgcurr, camid, NUM_MAX_FEATURES//2)
 
@@ -117,7 +117,7 @@ class FeatureTracks:
         # cv2.imshow("Feature Tracking", self.disp_img)
         # cv2.waitKey(0)
         
-        self._logger.info(f"Tracking features for camera {camid}. Active features: {self.numactive_features()}. Total features: {self.numfeatures}.")
+        #self._logger.info(f"Tracking features for camera {camid}. Active features: {self.numactive_features()}. Total features: {self.numfeatures}.")
 
     
     def residualize(self, features: list[FeatureTrack], camstates: list[CameraState]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
@@ -127,7 +127,7 @@ class FeatureTracks:
 
         write = False
         for feature in features:
-            self._logger.info(f"Triangulating and residual computation for feature {feature.featid}.")
+            #self._logger.info(f"Triangulating and residual computation for feature {feature.featid}.")
 
             # Make sure the feature has enough points for triangulation
             if not feature.minpoints():
@@ -154,7 +154,7 @@ class FeatureTracks:
                 r0 = np.concatenate((r0, r0_))
                 H0 = np.vstack((H0, H0_))
 
-            if np.linalg.norm(r0_) > 1e-3:
+            if np.linalg.norm(r0_) > RESIDUAL_NORM_THRESHOLD:
                 self._logger.warning(f"Feature track {feature.featid} has large residual norm: {np.linalg.norm(r0_)}. Discarding feature.")
                 continue
 
