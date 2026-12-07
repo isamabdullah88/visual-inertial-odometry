@@ -28,8 +28,8 @@ class GroundTruth:
             # Generate a circular trajectory in 3D space
             t = np.linspace(0, tangle, numsamples)
             # radii = np.linspace(radius-2, radius, numsamples)
-            radii = radius - 0.5 + 0.5*np.sin(t)
-            x = radii * np.cos(t)
+            # radii = radius - 0.5 + 0.5*np.sin(t)
+            x = radius * np.cos(t)
             y = radius * np.sin(t)
             z = 2 + 0.5 * np.cos(8*t)
             # z = np.ones(numsamples)
