@@ -29,3 +29,6 @@ class Bias:
     def bz(self) -> float:
         return self.array[2]
 
+    def copy(self) -> "Bias":
+        return Bias(self.array.copy())
+
