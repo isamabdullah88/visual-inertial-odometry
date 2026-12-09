@@ -19,21 +19,21 @@ class TrackingSim(FeatureTracks):
         self.triangulator = TriangulationSim()
 
     def getlandmarks3D(self) -> list[NDArray[np.float64]]:
-        # landmarks3D = [np.array([0.0, 0.0, 2.5], np.float64)]
-        landmarks3D = []
-        xs = np.linspace(-2.0, 2.0, 5)
-        for i in range(5):
-            x = xs[i]
-            y = 0.0
-            z = 2.0
-            landmarks3D.append(np.array([x, y, z], np.float64))
+        landmarks3D = [np.array([0.0, 0.0, 2.5], np.float64)]
+        # landmarks3D = []
+        # xs = np.linspace(-2.0, 2.0, 5)
+        # for i in range(5):
+        #     x = xs[i]
+        #     y = 0.0
+        #     z = 2.0
+        #     landmarks3D.append(np.array([x, y, z], np.float64))
 
-        ys = np.linspace(-2.0, 2.0, 5)
-        for i in range(5):
-            x = 0.0
-            y = ys[i]
-            z = 2.0
-            landmarks3D.append(np.array([x, y, z], np.float64))
+        # ys = np.linspace(-2.0, 2.0, 5)
+        # for i in range(5):
+        #     x = 0.0
+        #     y = ys[i]
+        #     z = 2.0
+        #     landmarks3D.append(np.array([x, y, z], np.float64))
 
         # zs = np.linspace(1.0, 3.0, 5)
         # for i in range(5):
@@ -60,17 +60,17 @@ class TrackingSim(FeatureTracks):
                 self.tracked_features.append(FeatureTrack(feature[0], feature[1]))
 
         self._logger.info(f"Added {len(features) - len(matched_feats)} new features to the tracking list.")
-        # img = np.zeros((480, 640, 3), np.uint8)
-        # for feature in self.tracked_features:
-        #     for point in feature.points:
-        #         x, y = int(point.array[0]), int(point.array[1])
-        #         cv2.circle(img, (x, y), radius=1, color=(0, 255, 0), thickness=-1)
+        img = np.zeros((480, 640, 3), np.uint8)
+        for feature in self.tracked_features:
+            for point in feature.points:
+                x, y = int(point.array[0]), int(point.array[1])
+                cv2.circle(img, (x, y), radius=1, color=(0, 255, 0), thickness=-1)
 
-        # if self.tracked_features:
-        #     x, y = self.tracked_features[0].get_last_point().array.astype(int)
-        #     cv2.circle(img, (x, y), radius=3, color=(0, 0, 255), thickness=-1)
-        #     cv2.imshow("Tracked Features", img)
-        #     cv2.waitKey(0)
+        if self.tracked_features:
+            x, y = self.tracked_features[0].get_last_point().array.astype(int)
+            cv2.circle(img, (x, y), radius=3, color=(0, 0, 255), thickness=-1)
+            cv2.imshow("Tracked Features", img)
+            cv2.waitKey(0)
 
     def residualize(self, features: list[FeatureTrack], camstates: list[CameraState]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         # Triangulate all complete features and return the residuals and Jacobians for the update step

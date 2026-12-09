@@ -51,10 +51,10 @@ def run(RR_LOGING):
     gt_rate, imu_rate, camera_rate, omega_noise, acc_noise, omega_bias_noise, acc_bias_noise, pixnoise = constants()
 
     dtcam = imu_rate / camera_rate
-    simulator = Simulator(ttime=50, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
+    simulator = Simulator(ttime=20, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
                           imu_biasomega=omega_bias_noise, imu_biasacc=acc_bias_noise, pixnoise=pixnoise)
     
-    gtdata, imudata = simulator.generate("circle", 2*np.pi, radius=5.0)
+    gtdata, imudata = simulator.generate("line", 2*np.pi, radius=1.8)
 
     gtposs, gtquats = gtdata
     imuaccs, imuomegas = imudata
