@@ -46,7 +46,7 @@ class IMUModel:
 
     def omega(self, quatprev: Quaternion, quatcurr: Quaternion, dt: float) -> NDArray[np.float64]:
         deltaq = quatcurr * quatprev.inverse()
-        omega = self.quat2omega(deltaq, dt)
+        omega = self.quat2omega(deltaq, dt) + self.biasomega.array + self.noiseomega * np.random.randn(3)
         return omega
 
 
