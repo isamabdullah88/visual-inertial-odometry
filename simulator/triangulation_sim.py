@@ -1,6 +1,7 @@
 import numpy as np
 from numpy.typing import NDArray
-from camera import CameraState, FeatureTrack, Optimizer
+from camera import CameraState, FeatureTrack
+from .camera_state_sim import CameraStateSim
 from imu import Position, quat2euler
 from camera.constants import MAX_OPTIMIZER_ITERATIONS, COST_CONV_THRESHOLD, CAM_STATE_DIMS
 from imu.constants import IMU_STATE_DIMS
@@ -12,7 +13,7 @@ class TriangulationSim(Triangulation):
     def __init__(self):
         super().__init__()
 
-    def triangulate(self, camstates: list[CameraState], feature_track: FeatureTrack, G_landmark3D: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    def triangulate(self, camstates: list[CameraStateSim], feature_track: FeatureTrack, G_landmark3D: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         # Triangulates a feature track using the camera states it is observed in and returns the residuals and Jacobians for the update step.
         # camstates: All camera states available in the MSCKF state.
 
@@ -23,6 +24,7 @@ class TriangulationSim(Triangulation):
         # optimizer = Optimizer(num_iterations=MAX_OPTIMIZER_ITERATIONS, cost_conv_threshold=COST_CONV_THRESHOLD)
 
         # Use the Gauss-Newton method to estimate the 3D position of the feature in the global frame and anchor camera frame {C_0}.
+        # TODO: Pass alpha, beta as the actual 3d X, Y values not just x, y normalized coordinates
         # C0_posf = optimizer.gauss_newton(feature_track, camstates_zoned)
         # if C0_posf is None:
             # self._logger.warning(f"Gauss-Newton optimization failed for feature track {feature_track.featid}. Discarding feature.")
@@ -45,18 +47,23 @@ class TriangulationSim(Triangulation):
         Hx_j = np.zeros((2*feature_track.numpoints, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates)))
         self._logger.info(f"Hx_j shape: {Hx_j.shape}")
 
-        # for i in range(feature_track.numpoints):
-        for i, camstate in enumerate(camstates):
-
+        for i in range(feature_track.numpoints):
+        # for i, camstate in enumerate(camstates):
+            camstate = camstates[i]
             Ci_G_R = camstate.quaternion.rotationmat()
             G_pos_Ci = camstate.position.array
             orientation = quat2euler(camstate.quaternion).array*180/np.pi
-            self._logger.info(f"Camera i State position: {G_pos_Ci}, Quaternion: {orientation[0]:.04f}, {orientation[1]:.04f}, {orientation[2]:.04f} degrees")
+            # self._logger.info(f"Camera {i} State orientation: {orientation[0]:.04f}, {orientation[1]:.04f}, {orientation[2]:.04f} degrees")
+            self._logger.info(f"Camera {i} State position: {G_pos_Ci[0]:.03f}, {G_pos_Ci[1]:.03f}, {G_pos_Ci[2]:.03f}")
+            self._logger.info(f"Camera {i} State orientation: {orientation[0]:.04f}, {orientation[1]:.04f}, {orientation[2]:.04f} degrees")
+            gtpos = camstate.gtpos.array
+            self._logger.info(f"Camera {i} Ground truth position: {gtpos[0]:.03f}, {gtpos[1]:.03f}, {gtpos[2]:.03f}")
+            gtquat = quat2euler(camstate.gtquat).array*180/np.pi
+            self._logger.info(f"Camera {i} Ground truth orientation: {gtquat[0]:.03f}, {gtquat[1]:.03f}, {gtquat[2]:.03f} degrees")
 
             Ci_posf = Ci_G_R @ (G_posf - G_pos_Ci)
-            self._logger.info(f"Landmark in Ci frame: {Ci_posf}")
+            self._logger.info(f"Landmark in Camera {i}: {Ci_posf[0]:.03f}, {Ci_posf[1]:.03f}, {Ci_posf[2]:.03f}")
             xhat, yhat, zhat = Ci_posf
-            self._logger.info(f"Landmark in Ci frame: xhat: {xhat}, yhat: {yhat}, zhat: {zhat}")
 
             if zhat <= 0:
                 self._logger.warning(f"Feature track {feature_track.featid} is behind camera {camstate.id}. Skipping this camera state.")
@@ -68,22 +75,27 @@ class TriangulationSim(Triangulation):
             zihat = np.array([xhat/zhat, yhat/zhat])
 
             ri = zi - zihat
-            self._logger.info(f"Zi: {zi}, Zihat: {zihat}, Residual: {ri}")
+            self._logger.info(f"Zi: ({zi[0]:.03f}, {zi[1]:.03f}), Zihat: ({zihat[0]:.03f}, {zihat[1]:.03f}), Residual: ({ri[0]:.03f}, {ri[1]:.03f})")
 
-            J_proj_i = 1/zhat*np.array([[1, 0, -xhat/zhat], [0, 1, -yhat/zhat]])
+            Jproj_i = 1/zhat*np.array([[1, 0, -xhat/zhat], [0, 1, -yhat/zhat]])
+            self._logger.info(f"Jproj_i shape: {Jproj_i.shape}")
 
-            H_f_i = J_proj_i @ Ci_G_R
-            H_c_i = J_proj_i @ np.hstack((Position(Ci_posf).skew(), -Ci_G_R))
+            Hf_i = Jproj_i @ Ci_G_R
+            Htheta_i = Jproj_i @ Position(Ci_posf).skew()
+            # Htheta_i = np.zeros((2, 3), np.float64)
+            Hpos_i = -Hf_i
+            
+            Hx_i = np.hstack((Htheta_i, Hpos_i))
 
             r_j.append(ri)
-            Hf_j.append(H_f_i)
-
+            Hf_j.append(Hf_i)
+            # Hx_j.append(H_x_i)
             # colidx = id2state_idx(pointi.camid, camstates_zoned)
-            Hx_j[i:i+2, i*CAM_STATE_DIMS:(i+1)*CAM_STATE_DIMS] = H_c_i
+            Hx_j[i*2:(i+1)*2, IMU_STATE_DIMS + i*CAM_STATE_DIMS: IMU_STATE_DIMS + (i+1)*CAM_STATE_DIMS] = Hx_i
 
         r_j = np.array(r_j).reshape(-1)
         Hf_j = np.array(Hf_j).reshape(-1, 3)
-        Hx_j = np.array(Hx_j).reshape(-1, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates))
+        # Hx_j = np.array(Hx_j).reshape(-1, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates))
 
         U, Sigma, Vt = np.linalg.svd(Hf_j)
         Aj = U[:, 3:]
@@ -91,10 +103,11 @@ class TriangulationSim(Triangulation):
         # zeros = Aj.T @ Hf_j
         #self._logger.debug(f"Aj is left null space of Hf_j: {np.sum(zeros)}")
         
-        r0 = (Aj.T @ r_j).reshape(-1)
-        H0 = Aj.T @ Hx_j
-        # r0 = r_j
-        # H0 = Hx_j
+        # TODO: Enable this
+        # r0 = (Aj.T @ r_j).reshape(-1)
+        # H0 = Aj.T @ Hx_j
+        r0 = r_j
+        H0 = Hx_j
 
         # if (np.max(np.abs(r_j)) < 1e-6) and (np.max(np.abs(r0)) < 1e-6):
         #     self._logger.info(f"Feature track {feature_track.featid} has negligible residuals. {r_j.shape}, {r0.shape}")
@@ -110,5 +123,6 @@ class TriangulationSim(Triangulation):
         #     self._logger.info(f"Feature track {feature_track.featid} has orthonormal left null space. {Aj.shape}, {Aj.shape}")
         # else:
         #     self._logger.warning(f"Feature track {feature_track.featid} has non-orthonormal left null space. {Aj.shape}, {Aj.shape}")
+        # exit()
         
         return r0, H0

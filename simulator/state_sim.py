@@ -1,5 +1,8 @@
 import numpy as np
+from numpy.typing import NDArray
+from imu import Quaternion
 from imu import IMUState, quat2euler
+from imu.position import Position
 from state import State
 from camera import Point
 from .camera_states_sim import CameraStatesSim
@@ -13,8 +16,9 @@ class StateSim(State):
 
         self.camera_states = CameraStatesSim()
 
-    def augment(self, features: list[tuple[int, Point]]):
-        self.camera_states.addstate(self.imu_state.quaternion, self.imu_state.position, features)
+    def augment(self, features: list[tuple[int, Point]], gtquat: NDArray[np.float64], gtpos: NDArray[np.float64]):
+        self.camera_states.addstate(self.imu_state.quaternion, self.imu_state.position, features, Position(gtpos), Quaternion(gtquat))
+        # self.camera_states.addstate(Quaternion(gtquat), Position(gtpos), features, Position(gtpos), Quaternion(gtquat))
         # orientation = quat2euler(self.imu_state.quaternion).array*180/np.pi
         # self._logger.info(f"IMU State: pos: {self.imu_state.position.array}, quat: {orientation[0]:.04f}, {orientation[1]:.04f}, {orientation[2]:.04f} degrees")
 
@@ -33,9 +37,39 @@ class StateSim(State):
             #self._logger.debug(f"Updating state with {self.camera_states.numstates} camera states. H0 shape: {H0.shape}, r0 shape: {r0.shape}")
             
             # self._logger.info(f"Residual values at update: {r0}")
+            # self.P = self.P * 100
             deltax = self.update_covariance(r0, H0)
+            self._logger.info(f"\nCorrection with Kalman Gain:")
+            IMU_STATE_DIMS = 15
+            c0_deltapos = deltax[IMU_STATE_DIMS + 3:IMU_STATE_DIMS + 6]
+            c1_deltapos = deltax[IMU_STATE_DIMS + 9:IMU_STATE_DIMS + 12]
+            c2_deltapos = deltax[IMU_STATE_DIMS + 15:IMU_STATE_DIMS + 18]
+            # c0_deltapos = deltax[IMU_STATE_DIMS + 0:IMU_STATE_DIMS + 3]
+            # c1_deltapos = deltax[IMU_STATE_DIMS + 6:IMU_STATE_DIMS + 9]
+            # c2_deltapos = deltax[IMU_STATE_DIMS + 12:IMU_STATE_DIMS + 15]
+            self._logger.info(f"Correction in Camera 0 pos: {c0_deltapos[0]:.03f}, {c0_deltapos[1]:.03f}, {c0_deltapos[2]:.03f}")
+            self._logger.info(f"Correction in Camera 1 pos: {c1_deltapos[0]:.03f}, {c1_deltapos[1]:.03f}, {c1_deltapos[2]:.03f}")
+            self._logger.info(f"Correction in Camera 2 pos: {c2_deltapos[0]:.03f}, {c2_deltapos[1]:.03f}, {c2_deltapos[2]:.03f}")
+            self._logger.info(f"Correction with Kalman gain DeltaX: {[f'{x:.03f}' for x in deltax]}")
 
-            self.correct(deltax*0.1)
+            self._logger.info(f"States before correction:")
+            cam0_quat = quat2euler(self.camera_states.states[0].quaternion).array*180/np.pi
+            cam1_quat = quat2euler(self.camera_states.states[1].quaternion).array*180/np.pi
+            cam2_quat = quat2euler(self.camera_states.states[2].quaternion).array*180/np.pi
+            self._logger.info(f"Camera 0 orientation: {cam0_quat[0]:.03f}, {cam0_quat[1]:.03f}, {cam0_quat[2]:.03f} degrees")
+            self._logger.info(f"Camera 1 orientation: {cam1_quat[0]:.03f}, {cam1_quat[1]:.03f}, {cam1_quat[2]:.03f} degrees")
+            self._logger.info(f"Camera 2 orientation: {cam2_quat[0]:.03f}, {cam2_quat[1]:.03f}, {cam2_quat[2]:.03f} degrees")
+
+            self.correct(deltax)
+
+            self._logger.info(f"States after correction:")
+            cam0_quat = quat2euler(self.camera_states.states[0].quaternion).array*180/np.pi
+            cam1_quat = quat2euler(self.camera_states.states[1].quaternion).array*180/np.pi
+            cam2_quat = quat2euler(self.camera_states.states[2].quaternion).array*180/np.pi
+            self._logger.info(f"Camera 0 orientation: {cam0_quat[0]:.03f}, {cam0_quat[1]:.03f}, {cam0_quat[2]:.03f} degrees")
+            self._logger.info(f"Camera 1 orientation: {cam1_quat[0]:.03f}, {cam1_quat[1]:.03f}, {cam1_quat[2]:.03f} degrees")
+            self._logger.info(f"Camera 2 orientation: {cam2_quat[0]:.03f}, {cam2_quat[1]:.03f}, {cam2_quat[2]:.03f} degrees")
+            # exit()
         # else:
             #self._logger.warning("No valid features to update. Skipping update.")
 
