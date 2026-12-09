@@ -147,6 +147,6 @@ class Optimizer:
             self._logger.warning(f"Gauss-Newton optimization for feature {feature_track.featid} did not converge. Final parameter change: {np.linalg.norm(delpsi)}. Aborting optimization.")
             return None
         
-        self._logger.info(f"Gauss-Newton completed. Final reprojection error: {cost}, with parameters: alpha={alpha}, beta={beta}, rho={rho}")
+        # self._logger.info(f"Gauss-Newton completed. Final reprojection error: {cost}, with parameters: alpha={alpha}, beta={beta}, rho={rho}")
 
         return np.array([alpha/rho, beta/rho, 1/rho])
