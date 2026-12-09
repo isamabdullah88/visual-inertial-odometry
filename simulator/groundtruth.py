@@ -47,7 +47,7 @@ class GroundTruth:
             self.G2IMU_T = Position(np.array([0, 0, 0], np.float64))
             
             x = np.linspace(-radius, radius, numsamples)
-            y = -np.ones(numsamples)*2
+            y = -np.ones(numsamples)*3
             z = np.ones(numsamples)*2  # Keep z constant for a flat line
             positions = [np.array([x[i], y[i], z[i]]).reshape(-1) for i in range(numsamples)]
 
@@ -56,7 +56,6 @@ class GroundTruth:
             for i in range(numsamples):
                 euler = EulerAngles(np.array([0, 0, 0]))
                 q = euler2quat(euler)
-                print('quat: ', q.array)
                 orientations.append(q)
 
             return positions, orientations
