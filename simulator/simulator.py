@@ -5,9 +5,10 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .groundtruth import GroundTruth
-from .imu import IMUModel
-from .camera import CameraModel
-from .tracking import TrackingSim
+from .imu_sim import IMUModel
+from .camera_sim import CameraModel
+from .tracking_sim import TrackingSim
+from camera import _CameraSensor
 
 import json
 import rerun as rr
@@ -20,7 +21,8 @@ class Simulator:
         self.G_pos = [0, 0, 0]
         self.G_orientation = Quaternion(np.array([0, 0, 0, 1.0], np.float64))
 
-        self.IMU2CAM_quat = euler2quat(EulerAngles(np.array([-np.pi/2, 0, 0], np.float64))) * euler2quat(EulerAngles(np.array([0, np.pi/2, 0], np.float64)))
+        # self.IMU2CAM_quat = euler2quat(EulerAngles(np.array([-np.pi/2, 0, 0], np.float64))) * euler2quat(EulerAngles(np.array([0, np.pi/2, 0], np.float64)))
+        self.IMU2CAM_quat = _CameraSensor().getquaternion()
 
         self.imu_rate = imu_rate
         self.gt_rate = gt_rate
@@ -46,7 +48,7 @@ class Simulator:
         )
         self.tracking = TrackingSim()
         self.landmarks3D = self.tracking.landmarks3D
-        self.pixnoise = pixnoise
+        self.pixnoise = 0.0
 
     def imu_dt(self):
         return 1.0 / self.imu_rate
