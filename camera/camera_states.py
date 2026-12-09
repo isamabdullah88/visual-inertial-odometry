@@ -56,6 +56,7 @@ class CameraStates:
         self.numstates -= 1
 
     def exceeds_window(self) -> bool:
+        self._logger.debug(f"Number of camera states: {self.numstates}. Maximum allowed: {NUM_RUNNING_CAMERA_STATES}.")
         return self.numstates > NUM_RUNNING_CAMERA_STATES
 
     def jacobian(self, quaternion: Quaternion):
@@ -73,12 +74,11 @@ class CameraStates:
             #self._logger.info("Marginalizing the oldest camera state to maintain {NUM_RUNNING_CAMERA_STATES} sliding window of states.")
             oldest_state = self.states[0]
             features = self.feature_tracks.features_in_camera(oldest_state.id)
-            
-            #self._logger.info(f"Residualizing {len(features)} features observed across {len(self.states)} camera states for update.")
+            self._logger.info(f"Marginalizing {len(features)}")
         else:
             # #self._logger.info("Residualizing all complete features without marginalization.")
             features = self.feature_tracks.complete_features()
-            #self._logger.info(f"Completed tracked features: {len(features)}")
+            self._logger.info(f"Completed tracked features: {len(features)}")
 
         r0, H0 = self.feature_tracks.residualize(features, self.states)
 
@@ -89,7 +89,7 @@ class CameraStates:
             self._logger.error(f"Invalid deltax shape for camera states: {deltax.shape}. Expected shape ({self.STATE_DIM * self.numstates},).")
             raise ValueError("deltax must have the correct shape")
 
-        #self._logger.debug(f"Correcting {self.numstates} camera states with deltax: {deltax.shape}")
+        # self._logger.debug(f"Correcting {self.numstates} camera states with deltax: {deltax.shape}")
 
         for i in range(self.numstates):
             idx = i * self.STATE_DIM

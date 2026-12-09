@@ -78,7 +78,7 @@ class FeatureTrack:
             #self._logger.info(f"Feature track {self.featid} has sufficient baseline ({max_baseline:.4f} m) between camera states {camid_first} and {camid_last}.")
             return True
         else:
-            #self._logger.warning(f"Feature track {self.featid} has insufficient baseline ({max_baseline:.4f} m). Minimum required is {BASELINE_THRESHOLD:.4f} m.")
+            self._logger.warning(f"Feature track {self.featid} has insufficient baseline ({max_baseline:.4f} m). Minimum required is {BASELINE_THRESHOLD:.4f} m.")
             return False
 
         

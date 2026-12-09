@@ -136,7 +136,7 @@ class FeatureTracks:
 
             # Camera baseline gate
             if not feature.camera_baseline(camstates):
-                self._logger.warning(f"Feature track {feature.featid} does not have sufficient camera baseline for triangulation.")
+                # self._logger.warning(f"Feature track {feature.featid} does not have sufficient camera baseline for triangulation.")
                 continue
 
             # Rotation-compensated parallax gate
