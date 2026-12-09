@@ -10,11 +10,22 @@ class Bias:
 
         if array.shape != (3,):
             self._logger.error("Bias must be a 3-element array")
-        self.array = array
+        self._array = array
+
+    @property
+    def array(self) -> NDArray[np.float64]:
+        return self._array
+
+    @array.setter
+    def array(self, value: NDArray[np.float64]):
+        if value.shape != (3,):
+            self._logger.error("Bias must be a 3-element array")
+        self._array = value
 
     def correct(self, deltax: NDArray[np.float64]):
         if deltax.shape != (3,):
             self._logger.error("deltax must be a 3-element array")
+        # self._logger.debug(f"Correcting bias with deltax: {deltax}")
         self.array = self.array + deltax
 
     @property

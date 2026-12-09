@@ -9,7 +9,17 @@ class Acceleration:
     def __init__(self, acceleration: NDArray[np.float64]):
         if acceleration.shape != (3,):
             raise ValueError("Acceleration must be a 3-element array")
-        self.array = acceleration
+        self._array = acceleration
+
+    @property
+    def array(self) -> NDArray[np.float64]:
+        return self._array.copy()
+
+    @array.setter
+    def array(self, value: NDArray[np.float64]):
+        if value.shape != (3,):
+            raise ValueError("Acceleration must be a 3-element array")
+        self._array = value.copy()
 
     @property
     def ax(self) -> float:
