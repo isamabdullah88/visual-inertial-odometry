@@ -47,9 +47,9 @@ class TriangulationSim(Triangulation):
         Hx_j = np.zeros((2*feature_track.numpoints, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates)))
         self._logger.info(f"Hx_j shape: {Hx_j.shape}")
 
-        # for i in range(feature_track.numpoints):
-        for i, camstate in enumerate(camstates):
-
+        for i in range(feature_track.numpoints):
+        # for i, camstate in enumerate(camstates):
+            camstate = camstates[i]
             Ci_G_R = camstate.quaternion.rotationmat()
             G_pos_Ci = camstate.position.array
             orientation = quat2euler(camstate.quaternion).array*180/np.pi
@@ -103,10 +103,11 @@ class TriangulationSim(Triangulation):
         # zeros = Aj.T @ Hf_j
         #self._logger.debug(f"Aj is left null space of Hf_j: {np.sum(zeros)}")
         
-        r0 = (Aj.T @ r_j).reshape(-1)
-        H0 = Aj.T @ Hx_j
-        # r0 = r_j
-        # H0 = Hx_j
+        # TODO: Enable this
+        # r0 = (Aj.T @ r_j).reshape(-1)
+        # H0 = Aj.T @ Hx_j
+        r0 = r_j
+        H0 = Hx_j
 
         # if (np.max(np.abs(r_j)) < 1e-6) and (np.max(np.abs(r0)) < 1e-6):
         #     self._logger.info(f"Feature track {feature_track.featid} has negligible residuals. {r_j.shape}, {r0.shape}")
