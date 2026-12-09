@@ -55,8 +55,11 @@ class TriangulationSim(Triangulation):
             orientation = quat2euler(camstate.quaternion).array*180/np.pi
             # self._logger.info(f"Camera {i} State orientation: {orientation[0]:.04f}, {orientation[1]:.04f}, {orientation[2]:.04f} degrees")
             self._logger.info(f"Camera {i} State position: {G_pos_Ci[0]:.03f}, {G_pos_Ci[1]:.03f}, {G_pos_Ci[2]:.03f}")
+            self._logger.info(f"Camera {i} State orientation: {orientation[0]:.04f}, {orientation[1]:.04f}, {orientation[2]:.04f} degrees")
             gtpos = camstate.gtpos.array
             self._logger.info(f"Camera {i} Ground truth position: {gtpos[0]:.03f}, {gtpos[1]:.03f}, {gtpos[2]:.03f}")
+            gtquat = quat2euler(camstate.gtquat).array*180/np.pi
+            self._logger.info(f"Camera {i} Ground truth orientation: {gtquat[0]:.03f}, {gtquat[1]:.03f}, {gtquat[2]:.03f} degrees")
 
             Ci_posf = Ci_G_R @ (G_posf - G_pos_Ci)
             self._logger.info(f"Landmark in Camera {i}: {Ci_posf[0]:.03f}, {Ci_posf[1]:.03f}, {Ci_posf[2]:.03f}")
@@ -78,8 +81,8 @@ class TriangulationSim(Triangulation):
             self._logger.info(f"Jproj_i shape: {Jproj_i.shape}")
 
             Hf_i = Jproj_i @ Ci_G_R
-            # Htheta_i = Jproj_i @ Position(Ci_posf).skew()
-            Htheta_i = np.zeros((2, 3), np.float64)
+            Htheta_i = Jproj_i @ Position(Ci_posf).skew()
+            # Htheta_i = np.zeros((2, 3), np.float64)
             Hpos_i = -Hf_i
             
             Hx_i = np.hstack((Htheta_i, Hpos_i))

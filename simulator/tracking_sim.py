@@ -112,19 +112,19 @@ class TrackingSim(FeatureTracks):
             random.seed(42)
             for i, camstate in enumerate(camstates):
 
-                errpos = np.array([0.1, 0.0, 0.0], np.float64)
+                errpos = np.array([0.0, 0.0, 0.0], np.float64)
                 # errpos = random.uniform(-0.01, 0.01, size=(3,))
                 camstates[i].position = Position(camstate.position.array + errpos.copy())
 
-                dtheta = np.array([0.0, 0.0, 0.0], np.float64)
+                dtheta = np.array([0.1, 0.0, 0.0], np.float64)
                 # dtheta = random.uniform(-0.001, 0.001, size=(3,))
-                # deltaquat = Quaternion(0.5 * np.array([-dtheta[0], -dtheta[1], -dtheta[2], 2.0]).copy())
-                # camstates[i].quaternion = deltaquat * camstate.quaternion
-                # camstates[i].quaternion.normalize()
+                deltaquat = Quaternion(0.5 * np.array([dtheta[0], dtheta[1], dtheta[2], 2.0]).copy())
+                camstates[i].quaternion = deltaquat * camstate.quaternion
+                camstates[i].quaternion.normalize()
                 # orientation = quat2euler(camstates[i].quaternion).array*180/np.pi
                 # self._logger.info(f"Perturbed camera state: pos: {camstates[i].position.array}")
 
-                errorstates.append(dtheta)
+                errorstates.append(-dtheta)
                 errorstates.append(-errpos)
 
             G_posf = self.landmarks3D[feature.featid]
@@ -135,16 +135,20 @@ class TrackingSim(FeatureTracks):
             if r0_.shape[0] == 0 or H0_.shape[0] == 0:
                 continue
 
-            
+
+            self._logger.info(f"Shapes: r0_: {r0_.shape}, H0_: {H0_.shape}")
             deltax = np.linalg.pinv(H0_) @ r0_
-            c0_deltapos = deltax[3:6]
-            c1_deltapos = deltax[9:12]
-            c2_deltapos = deltax[15:18]
-            self._logger.info(f"Correction in Camera 0 pos: {c0_deltapos[0]:.03f}, {c0_deltapos[1]:.03f}, {c0_deltapos[2]:.03f}")
-            self._logger.info(f"Correction in Camera 1 pos: {c1_deltapos[0]:.03f}, {c1_deltapos[1]:.03f}, {c1_deltapos[2]:.03f}")
-            self._logger.info(f"Correction in Camera 2 pos: {c2_deltapos[0]:.03f}, {c2_deltapos[1]:.03f}, {c2_deltapos[2]:.03f}")
-            errorstates = np.array(errorstates).reshape(-1)
-            # errorstates = np.concatenate((np.zeros(15,), np.array(errorstates).reshape(-1)))
+            # c0_deltapos = deltax[IMU_STATE_DIMS + 3:IMU_STATE_DIMS + 6]
+            # c1_deltapos = deltax[IMU_STATE_DIMS + 9:IMU_STATE_DIMS + 12]
+            # c2_deltapos = deltax[IMU_STATE_DIMS + 15:IMU_STATE_DIMS + 18]
+            c0_deltapos = deltax[IMU_STATE_DIMS + 0:IMU_STATE_DIMS + 3]
+            c1_deltapos = deltax[IMU_STATE_DIMS + 6:IMU_STATE_DIMS + 9]
+            c2_deltapos = deltax[IMU_STATE_DIMS + 12:IMU_STATE_DIMS + 15]
+            self._logger.info(f"Correction in Camera 0 quat: {c0_deltapos[0]:.03f}, {c0_deltapos[1]:.03f}, {c0_deltapos[2]:.03f}")
+            self._logger.info(f"Correction in Camera 1 quat: {c1_deltapos[0]:.03f}, {c1_deltapos[1]:.03f}, {c1_deltapos[2]:.03f}")
+            self._logger.info(f"Correction in Camera 2 quat: {c2_deltapos[0]:.03f}, {c2_deltapos[1]:.03f}, {c2_deltapos[2]:.03f}")
+            # errorstates = np.array(errorstates).reshape(-1)
+            errorstates = np.concatenate((np.zeros(15,), np.array(errorstates).reshape(-1)))
 
             self._logger.info(f"All Delta X: {[f'{x:.03f}' for x in deltax]}")
             self._logger.info(f"Shapes: r0_: {r0_.shape}, H0_: {H0_.shape}, errorstates: {len(errorstates)}")
@@ -154,7 +158,7 @@ class TrackingSim(FeatureTracks):
             self._logger.info(f"Residual calculated: {[f'{x:.03f}' for x in r0_]}")
             self._logger.info(f"Residual true: {[f'{x:.03f}' for x in r0_true]}")
             self._logger.info(f"Residual difference: {[f'{x:.03f}' for x in (r0_ - r0_true)]}")
-            exit()
+            # exit()
             # if np.max(np.abs(r0_ - r0_true)) > 1e-6:
             #     self._logger.warning(f"Residuals do not match expected values for feature track {feature.featid}. Max difference: {np.max(np.abs(r0_ - r0_true))}")
             # else:
