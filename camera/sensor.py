@@ -27,7 +27,7 @@ class _CameraSensor:
     #     [0.0, 0.0, 0.0, 1.0]
     # ]))
     translation: tuple[float, float, float] = tuple(camera_config["extrinsics"]["translation"])
-    rotation: tuple[float, float, float, float] = tuple(camera_config["extrinsics"]["rotation"])
+    rotation: tuple[float, float, float] = tuple(camera_config["extrinsics"]["rotation"])
 
     rate: float = camera_config["rate"]
     resolution: tuple[int, ...] = (camera_config["width"], camera_config["height"])
@@ -49,7 +49,7 @@ class _CameraSensor:
     def getquaternion(self) -> Quaternion:
         # return np.array(list(self.rotation))
         # TODO: Remove this hardcoded rotation.
-        return euler2quat(EulerAngles(np.array([0., 0., -np.pi/2], np.float64)))
+        return euler2quat(EulerAngles(np.array(list(self.rotation), np.float64)))
 
     def getintrinsics(self) -> NDArray[np.float64]:
         intrinsics = np.eye(3)
