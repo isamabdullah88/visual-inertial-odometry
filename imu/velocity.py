@@ -42,4 +42,5 @@ class Velocity:
     def correct(self, deltax: NDArray[np.float64]):
         if deltax.shape != (3,):
             self._logger.error("deltax must be a 3-element array")
+        # self._logger.debug(f"Correcting velocity with deltax: {deltax}")
         self.array = self.array + deltax
