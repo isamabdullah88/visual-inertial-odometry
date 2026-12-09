@@ -35,8 +35,9 @@ class CameraModel:
 
             if (0 < u < self.width) and (0 < v < self.height):
                 features.append((i, Point(self.id, np.array([u, v], np.float64))))
-                img[v-1:v+1, u-1:u+1] = 255
+                img[v-2:v+2, u-2:u+2] = 255
                 # #self._logger.debug(f"Projecting 3D point {G_posf} to pixel coordinates (u={u}, v={v})")
+                # self._logger.warning(f"Projected 3D point {G_posf} to pixel coordinates (u={u}, v={v})")
 
         self.id += 1
         #self._logger.info(f"Projected {len(features)} features onto the image plane.")
