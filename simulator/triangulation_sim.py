@@ -88,25 +88,25 @@ class TriangulationSim(Triangulation):
             Hx_i = np.hstack((Htheta_i, Hpos_i))
 
             r_j.append(ri)
-            # Hf_j.append(H_f_i)
+            Hf_j.append(Hf_i)
             # Hx_j.append(H_x_i)
             # colidx = id2state_idx(pointi.camid, camstates_zoned)
             Hx_j[i*2:(i+1)*2, IMU_STATE_DIMS + i*CAM_STATE_DIMS: IMU_STATE_DIMS + (i+1)*CAM_STATE_DIMS] = Hx_i
 
         r_j = np.array(r_j).reshape(-1)
-        # Hf_j = np.array(Hf_j).reshape(-1, 3)
-        Hx_j = np.array(Hx_j).reshape(-1, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates))
+        Hf_j = np.array(Hf_j).reshape(-1, 3)
+        # Hx_j = np.array(Hx_j).reshape(-1, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates))
 
-        # U, Sigma, Vt = np.linalg.svd(Hf_j)
-        # Aj = U[:, 3:]
+        U, Sigma, Vt = np.linalg.svd(Hf_j)
+        Aj = U[:, 3:]
 
         # zeros = Aj.T @ Hf_j
         #self._logger.debug(f"Aj is left null space of Hf_j: {np.sum(zeros)}")
         
-        # r0 = (Aj.T @ r_j).reshape(-1)
-        # H0 = Aj.T @ Hx_j
-        r0 = r_j
-        H0 = Hx_j
+        r0 = (Aj.T @ r_j).reshape(-1)
+        H0 = Aj.T @ Hx_j
+        # r0 = r_j
+        # H0 = Hx_j
 
         # if (np.max(np.abs(r_j)) < 1e-6) and (np.max(np.abs(r0)) < 1e-6):
         #     self._logger.info(f"Feature track {feature_track.featid} has negligible residuals. {r_j.shape}, {r0.shape}")

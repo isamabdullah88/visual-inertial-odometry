@@ -116,7 +116,10 @@ class TrackingSim(FeatureTracks):
                 # errpos = random.uniform(-0.01, 0.01, size=(3,))
                 camstates[i].position = Position(camstate.position.array + errpos.copy())
 
-                dtheta = np.array([0.1, 0.0, 0.0], np.float64)
+                if i == 1:
+                    dtheta = np.array([0.2, 0.0, 0.0], np.float64)
+                else:
+                    dtheta = np.array([0.0, 0.0, 0.0], np.float64)
                 # dtheta = random.uniform(-0.001, 0.001, size=(3,))
                 deltaquat = Quaternion(0.5 * np.array([dtheta[0], dtheta[1], dtheta[2], 2.0]).copy())
                 camstates[i].quaternion = deltaquat * camstate.quaternion
