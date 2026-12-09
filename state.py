@@ -67,7 +67,7 @@ class State:
         # self.P[0:15, 0:15] = self.imu_state.getIMUcovariance()
         self.P = A @ self.P @ A.T
 
-        self.P = (self.P + self.P.T) / 2  # enforce symmetry
+        # self.P = (self.P + self.P.T) / 2  # enforce symmetry
 
         # self.camera_states.add_covariance(self.P[self.imu_state.STATE_DIM:, self.imu_state.STATE_DIM:])
 
@@ -88,7 +88,7 @@ class State:
 
         deltax = K @ r0
         #self._logger.info(f"Correction delta in state: ({deltax[0]:.06f}, {deltax[1]:.06f}, {deltax[2]:.06f})")
-        self._logger.info(f"Correction delta in state: {deltax}")
+        # self._logger.info(f"Correction delta in state: {deltax}")
 
         M = (np.eye(self.P.shape[0]) - K @ H0)
         self.P = M @ self.P @ M.T + K @ R0 @ K.T
