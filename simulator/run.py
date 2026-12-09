@@ -4,7 +4,7 @@ import rerun as rr
 
 from imu import IMUState, Position, Velocity, CovarianceMatrix, Bias
 # from state import State
-from .state import StateSim
+from .state_sim import StateSim
 from core import AngularVelocity, LinearAcceleration
 from .simulator import Simulator
 
@@ -30,9 +30,9 @@ def run(RR_LOGING):
 
 
     dtcam = imu_rate / camera_rate
-    simulator = Simulator(ttime=40, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
+    simulator = Simulator(ttime=10, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
                           imu_biasomega=omega_bias_noise, imu_biasacc=acc_bias_noise, pixnoise=pixnoise)
-    gtdata, imudata = simulator.generate("circle", 3*np.pi, radius=5.0)
+    gtdata, imudata = simulator.generate("circle", np.pi, radius=5.0)
 
     gtposs, gtquats = gtdata
     imuaccs, imuomegas = imudata
@@ -41,14 +41,6 @@ def run(RR_LOGING):
         rr.log("ground_truth/world_frame", rr.Transform3D(translation=simulator.G_pos, mat3x3=simulator.G_orientation.rotationmat()), 
                 rr.TransformAxes3D(axis_length=0.5), static=True)
 
-        # rr.log(
-        #     "ground_truth/house", 
-        #     rr.Mesh3D(
-        #         vertex_positions=house["vertices"],
-        #         triangle_indices=house["triangles"],
-        #         vertex_colors=house["vertex_colors"],
-        #         vertex_normals=house["vertex_normals"]
-        #     ), static=True)
         rr.log("ground_truth/landmarks3D", rr.Points3D(simulator.landmarks3D, colors=[255, 0, 0]), static=True)
 
     dt = simulator.gt_dt()
@@ -93,7 +85,7 @@ def run(RR_LOGING):
 
         if i % dtcam == 0:
             camquat = (simulator.IMU2CAM_quat * gtquats[i])
-            camquat, img, features = simulator.image(state.imu_state.position.array, state.imu_state.quaternion)
+            camquat, img, features = simulator.image(gtposs[i], gtquats[i])
             # cv2.imshow("img-landmarks", img)
             # cv2.waitKey(0)
 
@@ -128,7 +120,7 @@ def run(RR_LOGING):
         # logger.info(f"Esimtaed position: {state.imu_state.position.array}, IMU position: {imustate.position.array}, Ground truth position: {gtposs[i]}")
 
         times_sec.append(timestamp*1e-9)
-        est_positions.append(state.imu_state.position.array)
+        est_positions.append(gtposs[i])
         # est_positions.append(np.array([0.0, 0.0, 1.0], dtype=np.float64))
         imu_positions.append(simulator.imu.position.array)
         gt_positions.append(gtposs[i])
@@ -143,8 +135,8 @@ def run(RR_LOGING):
     pos_covs = np.array(pos_covs)
     imu_positions = np.array(imu_positions)
 
-    from integration.state_visualize import plot_trajectory
-    plot_trajectory(times_sec-times_sec[0], gt_positions, imu_positions, est_positions, pos_covs)
+    # from integration.state_visualize import plot_trajectory
+    # plot_trajectory(times_sec-times_sec[0], gt_positions, imu_positions, est_positions, pos_covs)
 
 
 if __name__ == "__main__":
