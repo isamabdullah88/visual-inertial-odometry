@@ -44,7 +44,7 @@ class TriangulationSim(Triangulation):
 
         r_j = []
         Hf_j = []
-        Hx_j = np.zeros((2*feature_track.numpoints, CAM_STATE_DIMS * len(camstates)))
+        Hx_j = np.zeros((2*feature_track.numpoints, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates)))
         self._logger.info(f"Hx_j shape: {Hx_j.shape}")
 
         # for i in range(feature_track.numpoints):
@@ -88,11 +88,11 @@ class TriangulationSim(Triangulation):
             # Hf_j.append(H_f_i)
             # Hx_j.append(H_x_i)
             # colidx = id2state_idx(pointi.camid, camstates_zoned)
-            Hx_j[i*2:(i+1)*2, i*CAM_STATE_DIMS:(i+1)*CAM_STATE_DIMS] = Hx_i
+            Hx_j[i*2:(i+1)*2, IMU_STATE_DIMS + i*CAM_STATE_DIMS: IMU_STATE_DIMS + (i+1)*CAM_STATE_DIMS] = Hx_i
 
         r_j = np.array(r_j).reshape(-1)
         # Hf_j = np.array(Hf_j).reshape(-1, 3)
-        Hx_j = np.array(Hx_j).reshape(-1, CAM_STATE_DIMS * len(camstates))
+        Hx_j = np.array(Hx_j).reshape(-1, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates))
 
         # U, Sigma, Vt = np.linalg.svd(Hf_j)
         # Aj = U[:, 3:]

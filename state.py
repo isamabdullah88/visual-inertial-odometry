@@ -81,10 +81,10 @@ class State:
         R0 = sigman * np.eye(H0.shape[0])
 
         S = H0 @ self.P @ H0.T + R0
-        self._logger.info(f"S values: {S}")
+        # self._logger.info(f"S values: {S}")
 
         K = self.P @ H0.T @ np.linalg.inv(S)
-        self._logger.info(f"K values: {K}")
+        # self._logger.info(f"K values: {K}")
 
         deltax = K @ r0
         #self._logger.info(f"Correction delta in state: ({deltax[0]:.06f}, {deltax[1]:.06f}, {deltax[2]:.06f})")
