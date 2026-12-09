@@ -19,28 +19,53 @@ class TrackingSim(FeatureTracks):
         self.triangulator = TriangulationSim()
 
     def getlandmarks3D(self) -> list[NDArray[np.float64]]:
-        landmarks3D = [np.array([0.0, 0.0, 2.5], np.float64)]
-        # landmarks3D = []
-        # xs = np.linspace(-2.0, 2.0, 5)
-        # for i in range(5):
-        #     x = xs[i]
-        #     y = 0.0
-        #     z = 2.0
-        #     landmarks3D.append(np.array([x, y, z], np.float64))
+        # landmarks3D = [np.array([0.0, 0.0, 2.5], np.float64)]
 
-        # ys = np.linspace(-2.0, 2.0, 5)
-        # for i in range(5):
-        #     x = 0.0
-        #     y = ys[i]
-        #     z = 2.0
-        #     landmarks3D.append(np.array([x, y, z], np.float64))
+        landmarks3D = []
+        xs = np.linspace(-2.0, 3.0, 15)
+        for i in range(15):
+            x = xs[i]
+            y = 0.0
+            z = 1.8
+            landmarks3D.append(np.array([x, y, z], np.float64))
 
-        # zs = np.linspace(1.0, 3.0, 5)
-        # for i in range(5):
-        #     x = 0.0
-        #     y = 0.0
-        #     z = zs[i]
-        #     landmarks3D.append(np.array([x, y, z], np.float64))
+        
+        xs = np.linspace(-2.0, 3.0, 15)
+        for i in range(15):
+            x = xs[i]
+            y = 1.0
+            z = 1.8
+            landmarks3D.append(np.array([x, y, z], np.float64))
+
+        ys = np.linspace(-2.0, 2.0, 10)
+        for i in range(10):
+            x = 0.0
+            y = ys[i]
+            z = 2.2
+            landmarks3D.append(np.array([x, y, z], np.float64))
+
+        
+        ys = np.linspace(-2.0, 2.0, 10)
+        for i in range(10):
+            x = 1.0
+            y = ys[i]
+            z = 2.2
+            landmarks3D.append(np.array([x, y, z], np.float64))
+
+        zs = np.linspace(1.0, 2.5, 10)
+        for i in range(10):
+            x = 1.0
+            y = 0.0
+            z = zs[i]
+            landmarks3D.append(np.array([x, y, z], np.float64))
+
+        
+        zs = np.linspace(1.0, 2.5, 10)
+        for i in range(10):
+            x = 0.0
+            y = 1.0
+            z = zs[i]
+            landmarks3D.append(np.array([x, y, z], np.float64))
 
         return landmarks3D
 
@@ -66,11 +91,10 @@ class TrackingSim(FeatureTracks):
         #         x, y = int(point.array[0]), int(point.array[1])
         #         cv2.circle(img, (x, y), radius=1, color=(0, 255, 0), thickness=-1)
 
-        # if self.tracked_features:
-        #     x, y = self.tracked_features[0].get_last_point().array.astype(int)
+        #     x, y = feature.get_last_point().array.astype(int)
         #     cv2.circle(img, (x, y), radius=3, color=(0, 0, 255), thickness=-1)
-        #     cv2.imshow("Tracked Features", img)
-        #     cv2.waitKey(0)
+        # cv2.imshow("Tracked Features", img)
+        # cv2.waitKey(0)
 
     def residualize(self, features: list[FeatureTrack], camstates: list[CameraState]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         # Triangulate all complete features and return the residuals and Jacobians for the update step
@@ -106,7 +130,7 @@ class TrackingSim(FeatureTracks):
             self._logger.info(f"Avaiable feature points: {[point.camid for point in feature.points]}")
             self._logger.info(f"Some feature points: {[feature.get_point(i).array for i in range(min(3, feature.numpoints))]}")
 
-
+            """
             errorstates = []
             import numpy.random as random
             random.seed(42)
@@ -129,6 +153,7 @@ class TrackingSim(FeatureTracks):
 
                 errorstates.append(-dtheta)
                 errorstates.append(-errpos)
+            """
 
             G_posf = self.landmarks3D[feature.featid]
 
@@ -138,7 +163,7 @@ class TrackingSim(FeatureTracks):
             if r0_.shape[0] == 0 or H0_.shape[0] == 0:
                 continue
 
-
+            """
             self._logger.info(f"Shapes: r0_: {r0_.shape}, H0_: {H0_.shape}")
             deltax = np.linalg.pinv(H0_) @ r0_
             # c0_deltapos = deltax[IMU_STATE_DIMS + 3:IMU_STATE_DIMS + 6]
@@ -166,7 +191,8 @@ class TrackingSim(FeatureTracks):
             #     self._logger.warning(f"Residuals do not match expected values for feature track {feature.featid}. Max difference: {np.max(np.abs(r0_ - r0_true))}")
             # else:
             #     self._logger.info(f"Residuals match expected values for feature track {feature.featid}. Max difference: {np.max(np.abs(r0_ - r0_true))}")
-            
+            """
+
             if (r0_.shape[0] > 0) and (H0_.shape[0] > 0):
                 r0.append(r0_)
                 H0.append(H0_)
@@ -179,8 +205,8 @@ class TrackingSim(FeatureTracks):
             # self._logger.warning("No valid residuals or Jacobians computed. Returning empty arrays.")
             return np.array([]), np.array([])
         
-        r0 = np.array(r0).reshape(-1)
-        H0 = np.array(H0).reshape(-1, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates))
+        r0 = np.concatenate(r0).reshape(-1)
+        H0 = np.concatenate(H0).reshape(-1, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates))
 
         # if r0.shape[0] > 0 and np.max(np.abs(r0)) < 1e-6:
         #     self._logger.info(f"Residuals are small, max residual: {np.max(np.abs(r0))}.")
