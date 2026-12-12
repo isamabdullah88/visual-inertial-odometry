@@ -1,5 +1,6 @@
 import logging
 
+import cv2
 import numpy as np
 from numpy.typing import NDArray
 import math
@@ -30,12 +31,13 @@ class CameraModel:
             C_posf = C_G_R @ (G_posf - G_pos_C)
 
             X, Y, Z = C_posf[0], C_posf[1], C_posf[2]
-            u = math.floor(self.fu * X/Z + self.cu)
-            v = math.floor(self.fv * Y/Z + self.cv)
+            u = self.fu * X/Z + self.cu
+            v = self.fv * Y/Z + self.cv
 
             if (0 < u < self.width) and (0 < v < self.height):
                 features.append((i, Point(self.id, np.array([u, v], np.float64))))
-                img[v-2:v+2, u-2:u+2] = 255
+                cv2.circle(img, (math.floor(u), math.floor(v)), 2, (0, 255, 0), -1)
+                # img[v-2:v+2, u-2:u+2] = 255
                 # #self._logger.debug(f"Projecting 3D point {G_posf} to pixel coordinates (u={u}, v={v})")
                 # self._logger.warning(f"Projected 3D point {G_posf} to pixel coordinates (u={u}, v={v})")
 

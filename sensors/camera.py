@@ -18,7 +18,7 @@ camera_config = config["Camera"]
 
 
 @dataclass(frozen=True)
-class _CameraSensor:
+class CameraSensor:
     # Extrinsics rotate from camera frame to IMU frame, and translates from camera frame to IMU frame.
     # extrinsics: NDArray[np.float64] = field(default_factory=lambda:np.array([
     #     [0.0148655429818, -0.999880929698, 0.00414029679422, -0.0216401454975],

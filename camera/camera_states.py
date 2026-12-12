@@ -4,7 +4,7 @@ import numpy as np
 from numpy.typing import NDArray
 from imu import Position, Quaternion, IMU_STATE_DIMS
 from .constants import CAM_STATE_DIMS, NUM_RUNNING_CAMERA_STATES
-from .sensor import _CameraSensor
+from sensors.camera import CameraSensor
 from .feature_tracks import FeatureTracks
 from .camera_state import CameraState
 import logging
@@ -15,8 +15,8 @@ class CameraStates:
         self._IMU_STATE_DIM = IMU_STATE_DIMS
         self.STATE_DIM = CAM_STATE_DIMS
         self.numstates = 0
-        self.camera_sensor = _CameraSensor()
-        self.sigma_noise = _CameraSensor().noise_density**2
+        self.camera_sensor = CameraSensor()
+        self.sigma_noise = CameraSensor().noise_density**2
         self.quaternion_IMU2C = self.camera_sensor.getquaternion()
         self.position_CinIMU = Position(self.camera_sensor.getposition())
         self.states: list[CameraState] = []
@@ -78,7 +78,7 @@ class CameraStates:
         else:
             # #self._logger.info("Residualizing all complete features without marginalization.")
             features = self.feature_tracks.complete_features()
-            self._logger.info(f"Completed tracked features: {len(features)}")
+            # self._logger.info(f"Completed tracked features: {len(features)}")
 
         r0, H0 = self.feature_tracks.residualize(features, self.states)
 

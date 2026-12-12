@@ -31,8 +31,8 @@ class GroundTruth:
             # radii = radius - 0.5 + 0.5*np.sin(t)
             x = radius * np.sin(t)
             y = radius * np.cos(t)
-            z = 2 + 0.5 * np.cos(8*t)
-            # z = np.ones(numsamples)*2
+            # z = 2 + 0.5 * np.cos(8*t)
+            z = np.ones(numsamples)*2
             positions = [np.array([x[i], y[i], z[i]]).reshape(-1) for i in range(numsamples)]
 
             angles = np.linspace(0, tangle, numsamples)
@@ -44,11 +44,12 @@ class GroundTruth:
             return positions, orientations
 
         if sequence == "line":
-            self.G2IMU_T = Position(np.array([0, 0, 0], np.float64))
-            
+            import math
+
             x = np.linspace(-radius, radius, numsamples)
-            y = -np.ones(numsamples)*3
-            z = np.ones(numsamples)*2  # Keep z constant for a flat line
+            # y = np.concatenate([np.linspace(-3, -2.5, math.floor(numsamples/2)), np.linspace(-2.5, -3, math.ceil(numsamples/2))])
+            y = np.ones(numsamples)*-3.0
+            z = np.linspace(1.5, 2.5, numsamples)
             positions = [np.array([x[i], y[i], z[i]]).reshape(-1) for i in range(numsamples)]
 
             # angles = np.linspace(0, -2 * np.pi, numsamples)

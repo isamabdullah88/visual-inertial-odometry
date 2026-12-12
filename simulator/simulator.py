@@ -8,7 +8,7 @@ from .groundtruth import GroundTruth
 from .imu_sim import IMUModel
 from .camera_sim import CameraModel
 from .tracking_sim import TrackingSim
-from camera import _CameraSensor
+from sensors import CameraSensor
 
 import json
 import rerun as rr
@@ -22,7 +22,7 @@ class Simulator:
         self.G_orientation = Quaternion(np.array([0, 0, 0, 1.0], np.float64))
 
         # self.IMU2CAM_quat = euler2quat(EulerAngles(np.array([-np.pi/2, 0, 0], np.float64))) * euler2quat(EulerAngles(np.array([0, np.pi/2, 0], np.float64)))
-        self.IMU2CAM_quat = _CameraSensor().getquaternion()
+        self.IMU2CAM_quat = CameraSensor().getquaternion()
 
         self.imu_rate = imu_rate
         self.gt_rate = gt_rate

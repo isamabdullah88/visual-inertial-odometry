@@ -19,53 +19,38 @@ class TrackingSim(FeatureTracks):
         self.triangulator = TriangulationSim()
 
     def getlandmarks3D(self) -> list[NDArray[np.float64]]:
-        # landmarks3D = [np.array([0.0, 0.0, 2.5], np.float64)]
+        landmarks3D = [np.array([0.0, 0.0, 2.5], np.float64)]
 
         landmarks3D = []
-        xs = np.linspace(-2.0, 3.0, 15)
-        for i in range(15):
-            x = xs[i]
-            y = 0.0
-            z = 1.8
-            landmarks3D.append(np.array([x, y, z], np.float64))
+        xrange = 20
+        yrange = 2
+        zrange = 2
+        numsamples = 100
+        xs = np.linspace(-xrange, xrange, numsamples)
+        ys = [-1.0, 0.0, 1.0]
 
-        
-        xs = np.linspace(-2.0, 3.0, 15)
-        for i in range(15):
-            x = xs[i]
-            y = 1.0
-            z = 1.8
-            landmarks3D.append(np.array([x, y, z], np.float64))
+        for y in ys:
+            for i in range(numsamples):
+                x = xs[i]
+                z = 1.8
+                landmarks3D.append(np.array([x, y, z], np.float64))
 
-        ys = np.linspace(-2.0, 2.0, 10)
-        for i in range(10):
-            x = 0.0
-            y = ys[i]
-            z = 2.2
-            landmarks3D.append(np.array([x, y, z], np.float64))
+        ys = np.linspace(-2.0, 2.0, yrange)
 
-        
-        ys = np.linspace(-2.0, 2.0, 10)
-        for i in range(10):
-            x = 1.0
-            y = ys[i]
-            z = 2.2
-            landmarks3D.append(np.array([x, y, z], np.float64))
+        for x in xs:
+            for y in ys:
+                z = 2.2
+                landmarks3D.append(np.array([x, y, z], np.float64))
 
-        zs = np.linspace(1.0, 2.5, 10)
-        for i in range(10):
-            x = 1.0
-            y = 0.0
-            z = zs[i]
-            landmarks3D.append(np.array([x, y, z], np.float64))
+        zs = np.linspace(1.0, 2.5, zrange)
+        # xs = [0.0, 1.0]
 
-        
-        zs = np.linspace(1.0, 2.5, 10)
-        for i in range(10):
-            x = 0.0
-            y = 1.0
-            z = zs[i]
-            landmarks3D.append(np.array([x, y, z], np.float64))
+        for x in xs:
+            for i in range(zrange):
+                y = 0.0
+                z = zs[i]
+                landmarks3D.append(np.array([x, y, z], np.float64))
+
 
         return landmarks3D
 
@@ -79,7 +64,7 @@ class TrackingSim(FeatureTracks):
                     matched_feats.append(feature[0])
                     continue
 
-        self._logger.info(f"Tracking {len(matched_feats)} features in the current frame.")
+        self._logger.info(f"Tracking {matched_feats} features in the current frame.")
         for feature in features:
             if feature[0] not in matched_feats:
                 self.tracked_features.append(FeatureTrack(feature[0], feature[1]))
@@ -104,7 +89,9 @@ class TrackingSim(FeatureTracks):
         H0 = []
 
         # self._logger.info(f"Number of features to residualize: {len(features)}")
-        write = False
+        # TODO: Fix the feature manager to correctly couple features and camera states.
+        # TODO: Fix for case when a feature track is marginilized but the points are not reliable for triangulation. In 
+        # that case, remove the feature.
         for feature in features:
             self._logger.info(f"\nProcessing feature track: {feature.featid}")
 
@@ -136,14 +123,17 @@ class TrackingSim(FeatureTracks):
             random.seed(42)
             for i, camstate in enumerate(camstates):
 
-                errpos = np.array([0.0, 0.0, 0.0], np.float64)
+                if i%2 == 0:
+                    errpos = np.array([0.2, 0.0, 0.0], np.float64)
+                else:
+                    errpos = np.array([0.0, 0.0, 0.0], np.float64)
                 # errpos = random.uniform(-0.01, 0.01, size=(3,))
                 camstates[i].position = Position(camstate.position.array + errpos.copy())
 
-                if i == 1:
-                    dtheta = np.array([0.2, 0.0, 0.0], np.float64)
-                else:
-                    dtheta = np.array([0.0, 0.0, 0.0], np.float64)
+                # if i == 1:
+                #     dtheta = np.array([0.2, 0.0, 0.0], np.float64)
+                # else:
+                dtheta = np.array([0.0, 0.0, 0.0], np.float64)
                 # dtheta = random.uniform(-0.001, 0.001, size=(3,))
                 deltaquat = Quaternion(0.5 * np.array([dtheta[0], dtheta[1], dtheta[2], 2.0]).copy())
                 camstates[i].quaternion = deltaquat * camstate.quaternion
@@ -161,20 +151,26 @@ class TrackingSim(FeatureTracks):
 
 
             if r0_.shape[0] == 0 or H0_.shape[0] == 0:
+                # exit()
                 continue
+
 
             """
             self._logger.info(f"Shapes: r0_: {r0_.shape}, H0_: {H0_.shape}")
             deltax = np.linalg.pinv(H0_) @ r0_
-            # c0_deltapos = deltax[IMU_STATE_DIMS + 3:IMU_STATE_DIMS + 6]
-            # c1_deltapos = deltax[IMU_STATE_DIMS + 9:IMU_STATE_DIMS + 12]
-            # c2_deltapos = deltax[IMU_STATE_DIMS + 15:IMU_STATE_DIMS + 18]
-            c0_deltapos = deltax[IMU_STATE_DIMS + 0:IMU_STATE_DIMS + 3]
-            c1_deltapos = deltax[IMU_STATE_DIMS + 6:IMU_STATE_DIMS + 9]
-            c2_deltapos = deltax[IMU_STATE_DIMS + 12:IMU_STATE_DIMS + 15]
-            self._logger.info(f"Correction in Camera 0 quat: {c0_deltapos[0]:.03f}, {c0_deltapos[1]:.03f}, {c0_deltapos[2]:.03f}")
-            self._logger.info(f"Correction in Camera 1 quat: {c1_deltapos[0]:.03f}, {c1_deltapos[1]:.03f}, {c1_deltapos[2]:.03f}")
-            self._logger.info(f"Correction in Camera 2 quat: {c2_deltapos[0]:.03f}, {c2_deltapos[1]:.03f}, {c2_deltapos[2]:.03f}")
+            c0_deltapos = deltax[IMU_STATE_DIMS + 3:IMU_STATE_DIMS + 6]
+            c1_deltapos = deltax[IMU_STATE_DIMS + 9:IMU_STATE_DIMS + 12]
+            c2_deltapos = deltax[IMU_STATE_DIMS + 15:IMU_STATE_DIMS + 18]
+            c3_deltapos = deltax[IMU_STATE_DIMS + 21:IMU_STATE_DIMS + 24]
+            c4_deltapos = deltax[IMU_STATE_DIMS + 27:IMU_STATE_DIMS + 30]
+            # c0_deltapos = deltax[IMU_STATE_DIMS + 0:IMU_STATE_DIMS + 3]
+            # c1_deltapos = deltax[IMU_STATE_DIMS + 6:IMU_STATE_DIMS + 9]
+            # c2_deltapos = deltax[IMU_STATE_DIMS + 12:IMU_STATE_DIMS + 15]
+            self._logger.info(f"Correction in Camera 0 pos: {c0_deltapos[0]:.03f}, {c0_deltapos[1]:.03f}, {c0_deltapos[2]:.03f}")
+            self._logger.info(f"Correction in Camera 1 pos: {c1_deltapos[0]:.03f}, {c1_deltapos[1]:.03f}, {c1_deltapos[2]:.03f}")
+            self._logger.info(f"Correction in Camera 2 pos: {c2_deltapos[0]:.03f}, {c2_deltapos[1]:.03f}, {c2_deltapos[2]:.03f}")
+            self._logger.info(f"Correction in Camera 3 pos: {c3_deltapos[0]:.03f}, {c3_deltapos[1]:.03f}, {c3_deltapos[2]:.03f}")
+            self._logger.info(f"Correction in Camera 4 pos: {c4_deltapos[0]:.03f}, {c4_deltapos[1]:.03f}, {c4_deltapos[2]:.03f}")
             # errorstates = np.array(errorstates).reshape(-1)
             errorstates = np.concatenate((np.zeros(15,), np.array(errorstates).reshape(-1)))
 
@@ -186,7 +182,7 @@ class TrackingSim(FeatureTracks):
             self._logger.info(f"Residual calculated: {[f'{x:.03f}' for x in r0_]}")
             self._logger.info(f"Residual true: {[f'{x:.03f}' for x in r0_true]}")
             self._logger.info(f"Residual difference: {[f'{x:.03f}' for x in (r0_ - r0_true)]}")
-            # exit()
+            exit()
             # if np.max(np.abs(r0_ - r0_true)) > 1e-6:
             #     self._logger.warning(f"Residuals do not match expected values for feature track {feature.featid}. Max difference: {np.max(np.abs(r0_ - r0_true))}")
             # else:

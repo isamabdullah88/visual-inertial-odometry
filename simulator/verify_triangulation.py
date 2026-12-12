@@ -51,11 +51,11 @@ def run(RR_LOGING):
     gt_rate, imu_rate, camera_rate, omega_noise, acc_noise, omega_bias_noise, acc_bias_noise, pixnoise = constants()
 
     dtcam = imu_rate / camera_rate
-    simulator = Simulator(ttime=80, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
+    simulator = Simulator(ttime=50, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
                           imu_biasomega=omega_bias_noise, imu_biasacc=acc_bias_noise, pixnoise=pixnoise)
     
-    # gtdata, imudata = simulator.generate("line", 2*np.pi, radius=2.5)
-    gtdata, imudata = simulator.generate("circle", 4*np.pi, radius=5)
+    gtdata, imudata = simulator.generate("line", 2*np.pi, radius=10)
+    # gtdata, imudata = simulator.generate("circle", 2*np.pi, radius=5)
 
     gtposs, gtquats = gtdata
     imuaccs, imuomegas = imudata
@@ -109,7 +109,7 @@ def run(RR_LOGING):
 
             rr.log("world/filter_track", rr.LineStrips3D([est_positions], colors=[255, 0, 0], radii=0.005))
             if state.camera_states.states:
-                rr.log("world/camera_pose", rr.Transform3D(translation=state.imu_state.position.array, mat3x3=state.camera_states.states[0].quaternion.rotationmat().T), 
+                rr.log("world/camera_pose", rr.Transform3D(translation=state.camera_states.states[0].position.array, mat3x3=state.camera_states.states[0].quaternion.rotationmat().T), 
                         rr.TransformAxes3D(axis_length=0.25))
 
             rr.log("world/gt_track", rr.LineStrips3D([gtposs[:i]], colors=[0, 255, 0], radii=0.005))
