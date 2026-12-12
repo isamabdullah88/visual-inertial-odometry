@@ -37,7 +37,7 @@ class StateSim(State):
             #self._logger.debug(f"Updating state with {self.camera_states.numstates} camera states. H0 shape: {H0.shape}, r0 shape: {r0.shape}")
             
             # self._logger.info(f"Residual values at update: {r0}")
-            # self.P = self.P * 100
+            # self.P = self.P * 10
             deltax = self.update_covariance(r0, H0)
             self._logger.info(f"\nCorrection with Kalman Gain:")
             IMU_STATE_DIMS = 15
@@ -53,22 +53,34 @@ class StateSim(State):
             self._logger.info(f"Correction with Kalman gain DeltaX: {[f'{x:.03f}' for x in deltax]}")
 
             self._logger.info(f"States before correction:")
-            cam0_quat = quat2euler(self.camera_states.states[0].quaternion).array*180/np.pi
-            cam1_quat = quat2euler(self.camera_states.states[1].quaternion).array*180/np.pi
-            cam2_quat = quat2euler(self.camera_states.states[2].quaternion).array*180/np.pi
-            self._logger.info(f"Camera 0 orientation: {cam0_quat[0]:.03f}, {cam0_quat[1]:.03f}, {cam0_quat[2]:.03f} degrees")
-            self._logger.info(f"Camera 1 orientation: {cam1_quat[0]:.03f}, {cam1_quat[1]:.03f}, {cam1_quat[2]:.03f} degrees")
-            self._logger.info(f"Camera 2 orientation: {cam2_quat[0]:.03f}, {cam2_quat[1]:.03f}, {cam2_quat[2]:.03f} degrees")
+            # cam0_quat = quat2euler(self.camera_states.states[0].quaternion).array*180/np.pi
+            # cam1_quat = quat2euler(self.camera_states.states[1].quaternion).array*180/np.pi
+            # cam2_quat = quat2euler(self.camera_states.states[2].quaternion).array*180/np.pi
+            # self._logger.info(f"Camera 0 orientation: {cam0_quat[0]:.03f}, {cam0_quat[1]:.03f}, {cam0_quat[2]:.03f} degrees")
+            # self._logger.info(f"Camera 1 orientation: {cam1_quat[0]:.03f}, {cam1_quat[1]:.03f}, {cam1_quat[2]:.03f} degrees")
+            # self._logger.info(f"Camera 2 orientation: {cam2_quat[0]:.03f}, {cam2_quat[1]:.03f}, {cam2_quat[2]:.03f} degrees")
+            cam0_pos = self.camera_states.states[0].position.array
+            cam1_pos = self.camera_states.states[1].position.array
+            cam2_pos = self.camera_states.states[2].position.array
+            # self._logger.info(f"Camera 0 position: {cam0_pos[0]:.03f}, {cam0_pos[1]:.03f}, {cam0_pos[2]:.03f}")
+            # self._logger.info(f"Camera 1 position: {cam1_pos[0]:.03f}, {cam1_pos[1]:.03f}, {cam1_pos[2]:.03f}")
+            # self._logger.info(f"Camera 2 position: {cam2_pos[0]:.03f}, {cam2_pos[1]:.03f}, {cam2_pos[2]:.03f}")
 
             self.correct(deltax)
 
             self._logger.info(f"States after correction:")
-            cam0_quat = quat2euler(self.camera_states.states[0].quaternion).array*180/np.pi
-            cam1_quat = quat2euler(self.camera_states.states[1].quaternion).array*180/np.pi
-            cam2_quat = quat2euler(self.camera_states.states[2].quaternion).array*180/np.pi
-            self._logger.info(f"Camera 0 orientation: {cam0_quat[0]:.03f}, {cam0_quat[1]:.03f}, {cam0_quat[2]:.03f} degrees")
-            self._logger.info(f"Camera 1 orientation: {cam1_quat[0]:.03f}, {cam1_quat[1]:.03f}, {cam1_quat[2]:.03f} degrees")
-            self._logger.info(f"Camera 2 orientation: {cam2_quat[0]:.03f}, {cam2_quat[1]:.03f}, {cam2_quat[2]:.03f} degrees")
+            # cam0_quat = quat2euler(self.camera_states.states[0].quaternion).array*180/np.pi
+            # cam1_quat = quat2euler(self.camera_states.states[1].quaternion).array*180/np.pi
+            # cam2_quat = quat2euler(self.camera_states.states[2].quaternion).array*180/np.pi
+            # self._logger.info(f"Camera 0 orientation: {cam0_quat[0]:.03f}, {cam0_quat[1]:.03f}, {cam0_quat[2]:.03f} degrees")
+            # self._logger.info(f"Camera 1 orientation: {cam1_quat[0]:.03f}, {cam1_quat[1]:.03f}, {cam1_quat[2]:.03f} degrees")
+            # self._logger.info(f"Camera 2 orientation: {cam2_quat[0]:.03f}, {cam2_quat[1]:.03f}, {cam2_quat[2]:.03f} degrees")
+            cam0_pos = self.camera_states.states[0].position.array
+            cam1_pos = self.camera_states.states[1].position.array
+            cam2_pos = self.camera_states.states[2].position.array
+            # self._logger.info(f"Camera 0 position: {cam0_pos[0]:.03f}, {cam0_pos[1]:.03f}, {cam0_pos[2]:.03f}")
+            # self._logger.info(f"Camera 1 position: {cam1_pos[0]:.03f}, {cam1_pos[1]:.03f}, {cam1_pos[2]:.03f}")
+            # self._logger.info(f"Camera 2 position: {cam2_pos[0]:.03f}, {cam2_pos[1]:.03f}, {cam2_pos[2]:.03f}")
             # exit()
         # else:
             #self._logger.warning("No valid features to update. Skipping update.")
