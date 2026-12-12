@@ -1,13 +1,13 @@
 {
     "IMU": {
-        "rate": 100,
+        "rate": 200,
         "noise": {
             "accel": 0.01,
             "gyro": 0.001
         },
         "bias": {
-            "accel": 1e-4,
-            "gyro": 1e-5
+            "accel": 1e-16,
+            "gyro": 1e-17
         }
     },
     "Camera": {
@@ -18,10 +18,10 @@
         "fv": 500,
         "cu": 320,
         "cv": 240,
-        "noise_density": 0.0033,
+        "noise_density": 0.5,
         "extrinsics": {
             "translation": [0.0, 0.0, 0.0],
-            "rotation": [0.0, 0.0, 1.57079]
+            "rotation": [0.0, 0.0, -1.57079]
         },
         "distortion_coefficients": {
             "k1": 0.0,
@@ -32,16 +32,16 @@
     },
     "Optimizer": {
         "max_iterations": 20,
-        "cost_conv_threshold": 0.1,
-        "psi_conv_threshold": 0.001,
+        "cost_conv_threshold": 1e-5,
+        "psi_conv_threshold": 1e-6,
         "damping_factor": 1e-6
     },
     "Tracking": {
         "max_features": 150,
-        "baseline_threshold": 0.001,
-        "parallax_threshold": 0.001,
+        "baseline_threshold": 0.01,
+        "parallax_threshold": 0.01,
         "residual_norm_threshold": 10.5,
-        "min_points_for_triangulation": 3,
-        "max_running_camera_states": 5
+        "min_points_for_triangulation": 5,
+        "max_running_camera_states": 10
     }
 }
