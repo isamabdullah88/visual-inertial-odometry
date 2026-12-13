@@ -28,32 +28,34 @@ class GroundTruth:
             # Generate a circular trajectory in 3D space
             t = np.linspace(0, tangle, numsamples)
             # radii = np.linspace(radius-2, radius, numsamples)
-            radii = radius - 0.5 + 0.5*np.sin(t)
-            x = radii * np.cos(t)
-            y = radius * np.sin(t)
-            z = 2 + 0.5 * np.cos(8*t)
-            # z = np.ones(numsamples)
+            # radii = radius - 0.5 + 0.5*np.sin(t)
+            x = radius * np.sin(t)
+            y = radius * np.cos(t)
+            # z = 2 + 0.5 * np.cos(8*t)
+            z = np.ones(numsamples)*2
             positions = [np.array([x[i], y[i], z[i]]).reshape(-1) for i in range(numsamples)]
 
             angles = np.linspace(0, tangle, numsamples)
             for angle in angles:
-                euler = EulerAngles(np.array([angle-np.pi, 0, 0]))
+                euler = EulerAngles(np.array([-angle, 0, 0]))
                 q = euler2quat(euler)
                 orientations.append(q)
 
             return positions, orientations
 
         if sequence == "line":
-            self.G2IMU_T = Position(np.array([0, 0, 0], np.float64))
-            
-            x = np.linspace(0, radius, numsamples)
-            y = np.zeros(numsamples)
-            z = np.zeros(numsamples)  # Keep z constant for a flat line
+            import math
+
+            x = np.linspace(-radius, radius, numsamples)
+            # y = np.concatenate([np.linspace(-3, -2.5, math.floor(numsamples/2)), np.linspace(-2.5, -3, math.ceil(numsamples/2))])
+            y = np.ones(numsamples)*-3.0
+            z = np.linspace(1.5, 2.5, numsamples)
             positions = [np.array([x[i], y[i], z[i]]).reshape(-1) for i in range(numsamples)]
 
-            angles = np.linspace(0, -2 * np.pi, numsamples)
+            # angles = np.linspace(0, -2 * np.pi, numsamples)
+            angles = np.zeros(numsamples)
             for i in range(numsamples):
-                euler = EulerAngles(np.array([angles[i], 0, 0]))
+                euler = EulerAngles(np.array([0, 0, 0]))
                 q = euler2quat(euler)
                 orientations.append(q)
 

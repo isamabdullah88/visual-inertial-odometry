@@ -32,7 +32,7 @@ class EuRoCDataset:
         self.camt_idx = 0
         self.gt_idx = 0
 
-        self._logger.info(f"Loaded EuRoC dataset from {dataset_path}")
+        #self._logger.info(f"Loaded EuRoC dataset from {dataset_path}")
 
     def align_imu_cam_gt(self):
         # Extract timestamps in nanoseconds (int64)
@@ -58,7 +58,7 @@ class EuRoCDataset:
         self.gt_idx = int(np.argmin(np.abs(gtt - t0)))
         # self.gt_end_idx = int(np.searchsorted(gtt, end_time, side="right")) - 1
 
-        self._logger.info(
+        #self._logger.info(
             f"Aligned start at t0={t0} ns | "
             f"camt_idx={self.camt_idx}, "
             f"imut_idx={self.imut_idx}, "
@@ -69,13 +69,13 @@ class EuRoCDataset:
         # Offsets the readings to start from the specified index for each sensor.
         import math
         if idx < 200:
-            self._logger.warning(f"Offset index should be greater than IMU rate (200) to ensure sufficient IMU readings for initialization. Received idx={idx}.")
+            #self._logger.warning(f"Offset index should be greater than IMU rate (200) to ensure sufficient IMU readings for initialization. Received idx={idx}.")
 
         self.imut_idx += idx
         self.camt_idx += math.floor(idx * (self.cam_rate/self.imu_rate))
         self.gt_idx += idx
 
-        self._logger.info(f"Offset readings to start from index {idx} for all sensors.")
+        #self._logger.info(f"Offset readings to start from index {idx} for all sensors.")
 
     def gtreadings(self):
         quat_ham = self.gtdata.iloc[self.gt_idx, 4:8].to_numpy(dtype=np.float64)
@@ -98,7 +98,7 @@ class EuRoCDataset:
         camt = self.cam0_timestamps[self.camt_idx]
 
         if imut0 == camt:
-            self._logger.info(f"IMU and Camera timestamps match at {imut0}")
+            #self._logger.info(f"IMU and Camera timestamps match at {imut0}")
             img = cv2.imread(os.path.join(self.cam0_path, self.cam0_name[self.camt_idx]), cv2.IMREAD_GRAYSCALE)
             data = [{
                 "timestamp": imut0,
@@ -111,7 +111,7 @@ class EuRoCDataset:
             return data
 
         if imut0 < camt < imut1:
-            self._logger.info(f"Interpolating IMU readings for camera timestamp {camt} between IMU timestamps {imut0} and {imut1}")
+            #self._logger.info(f"Interpolating IMU readings for camera timestamp {camt} between IMU timestamps {imut0} and {imut1}")
             alpha = (camt - imut0) / (imut1 - imut0)
             omega_interp = alpha * self.imu_omega[self.imut_idx] + (1 - alpha) * self.imu_omega[self.imut_idx + 1]
             acc_interp = alpha * self.imu_acceleration[self.imut_idx] + (1 - alpha) * self.imu_acceleration[self.imut_idx + 1]
@@ -132,7 +132,7 @@ class EuRoCDataset:
             self.camt_idx += 1
             return data
 
-        self._logger.info(f"No camera image available for IMU timestamp {imut0}. Returning only IMU readings.")
+        #self._logger.info(f"No camera image available for IMU timestamp {imut0}. Returning only IMU readings.")
         data = [{
             "timestamp": imut0,
             "imu_omega": self.imu_omega[self.imut_idx],

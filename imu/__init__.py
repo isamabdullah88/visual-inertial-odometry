@@ -2,6 +2,8 @@ from .position import Position
 from .quaternion import Quaternion
 from .velocity import Velocity
 from .bias import Bias
+from .omega import Omega
+from .acceleration import Acceleration
 from .covariance import CovarianceMatrix
 from .imu import IMUState
 from .constants import IMU_STATE_DIMS

@@ -60,5 +60,5 @@ class Position:
         if deltax.shape != (3,):
             self._logger.error("deltax must be a 3-element array")
 
-        self._logger.debug(f"Correcting position with deltax: {deltax}.")
+        # self._logger.debug(f"Correcting position with deltax: {deltax}.")
         self.array = self.array + deltax

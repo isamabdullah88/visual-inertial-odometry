@@ -5,7 +5,11 @@ import numpy as np
 @dataclass(frozen=True, slots=True)
 class EulerAngles:
     # ZYX convention: yaw, pitch, roll
-    array: NDArray[np.float64]
+    _array: NDArray[np.float64]
+
+    @property
+    def array(self) -> NDArray[np.float64]:
+        return self._array.copy()
 
     @property
     def yaw(self) -> float:
@@ -20,7 +24,11 @@ class EulerAngles:
 
 @dataclass(frozen=True, slots=True)
 class AngularVelocity:
-    array: NDArray[np.float64]
+    _array: NDArray[np.float64]
+
+    @property
+    def array(self) -> NDArray[np.float64]:
+        return self._array.copy()
 
     @property
     def wx(self) -> float:

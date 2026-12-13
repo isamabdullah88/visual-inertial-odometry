@@ -3,7 +3,8 @@ import numpy as np
 import rerun as rr
 
 from imu import IMUState, Position, Velocity, CovarianceMatrix, Bias
-from state import State
+# from state import State
+from .state_sim import StateSim
 from core import AngularVelocity, LinearAcceleration
 from .simulator import Simulator
 
@@ -25,31 +26,22 @@ def run(RR_LOGING):
     acc_noise = config["IMU"]["noise"]["accel"]
     omega_bias_noise = config["IMU"]["bias"]["gyro"]
     acc_bias_noise = config["IMU"]["bias"]["accel"]
-    pixel_noise_std = config["Camera"]["noise_density"]
+    pixnoise = config["Camera"]["noise_density"]
 
 
     dtcam = imu_rate / camera_rate
-    simulator = Simulator(ttime=20, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
-                          imu_biasomega=omega_bias_noise, imu_biasacc=acc_bias_noise, pxl_noise=pixel_noise_std)
-    gtdata, imudata = simulator.generate("circle", 2*np.pi, radius=10.0)
+    simulator = Simulator(ttime=10, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
+                          imu_biasomega=omega_bias_noise, imu_biasacc=acc_bias_noise, pixnoise=pixnoise)
+    gtdata, imudata = simulator.generate("circle", np.pi, radius=5.0)
 
     gtposs, gtquats = gtdata
     imuaccs, imuomegas = imudata
-
-    house = simulator.house3d
 
     if RR_LOGING:
         rr.log("ground_truth/world_frame", rr.Transform3D(translation=simulator.G_pos, mat3x3=simulator.G_orientation.rotationmat()), 
                 rr.TransformAxes3D(axis_length=0.5), static=True)
 
-        rr.log(
-            "ground_truth/house", 
-            rr.Mesh3D(
-                vertex_positions=house["vertices"],
-                triangle_indices=house["triangles"],
-                vertex_colors=house["vertex_colors"],
-                vertex_normals=house["vertex_normals"]
-            ), static=True)
+        rr.log("ground_truth/landmarks3D", rr.Points3D(simulator.landmarks3D, colors=[255, 0, 0]), static=True)
 
     dt = simulator.gt_dt()
     logger.info(f"Ground truth dt: {dt:.6f} s, IMU dt: {simulator.imu_dt():.6f} s")
@@ -62,10 +54,11 @@ def run(RR_LOGING):
     initaccbias = Bias(np.array([0.0, 0.0, 0.0], dtype=np.float64))
     initcov = CovarianceMatrix(np.eye(15, dtype=np.float64)*1e-15)
 
-    imustate = IMUState(initquat.copy(), initvel.copy(), initpos.copy(), initomegabias.copy(), initaccbias.copy(), initcov.copy())
+    # imustate = IMUState(initquat, initvel, initpos, initomegabias, initaccbias, initcov)
 
-    state = State(IMUState(initquat.copy(), initvel.copy(), initpos.copy(), initomegabias.copy(), initaccbias.copy(), initcov.copy()))
+    state = StateSim(IMUState(initquat, initvel, initpos, initomegabias, initaccbias, initcov))
 
+    simulator.imu.initialize(initquat, initvel, initpos)
 
     dt = simulator.imu_dt()
     timestamp = 0.0
@@ -79,37 +72,39 @@ def run(RR_LOGING):
     imu_positions = []
     
     for i in range(1, len(imuaccs)):
-        omega = AngularVelocity(imuomegas[i])
+        angvel = AngularVelocity(imuomegas[i])
         acc = LinearAcceleration(imuaccs[i])
 
-        imustate.propagateIMU(dt, omega.copy(), acc.copy())
-        imustate.propagateIMUCovariance(dt, omega.copy(), acc.copy())
+        # imustate.propagateIMU(dt, omega.copy(), acc.copy())
+        # imustate.propagateIMUCovariance(dt, omega.copy(), acc.copy())
+        simulator.imu.propagate(dt, angvel, acc)
 
-        state.propagate(dt, omega.copy(), acc.copy())
+        state.propagate(dt, angvel, acc)
 
 
 
         if i % dtcam == 0:
             camquat = (simulator.IMU2CAM_quat * gtquats[i])
-            camquat, img = simulator.image(imustate.position.array, imustate.quaternion, 640, 480)
-            # cv2.imshow("House Frame", img)
+            camquat, img, features = simulator.image(gtposs[i], gtquats[i])
+            # cv2.imshow("img-landmarks", img)
             # cv2.waitKey(0)
 
             if RR_LOGING:
                 rr.log("measured/camera", rr.Transform3D(translation=gtposs[i], mat3x3=camquat.rotationmat().T), rr.TransformAxes3D(axis_length=0.45))
                 rr.log("camera/image", rr.Image(img, color_model="BGR"))
                 
-            state.augment(img)
+            state.augment(features)
 
         state.update()
 
 
-        imu_tracks.append(imustate.position.array)
+
+        imu_tracks.append(simulator.imu.position.array)
 
         if RR_LOGING:
             rr.set_time("time", duration=timestamp)
-            rr.log("estimated/imu_track", rr.LineStrips3D([imu_tracks], colors=[0, 0, 255], radii=0.015))
-            rr.log("estimated/imu_poses", rr.Transform3D(translation=imustate.position.array, mat3x3=imustate.quaternion.rotationmat().T), 
+            rr.log("propagated/imu_track", rr.LineStrips3D([imu_tracks], colors=[0, 0, 255], radii=0.015))
+            rr.log("propagated/imu_poses", rr.Transform3D(translation=simulator.imu.position.array, mat3x3=simulator.imu.quaternion.rotationmat().T), 
                     rr.TransformAxes3D(axis_length=0.25))
 
             rr.log("estimated/filter_track", rr.LineStrips3D([est_positions], colors=[255, 0, 0], radii=0.015))
@@ -125,9 +120,9 @@ def run(RR_LOGING):
         # logger.info(f"Esimtaed position: {state.imu_state.position.array}, IMU position: {imustate.position.array}, Ground truth position: {gtposs[i]}")
 
         times_sec.append(timestamp*1e-9)
-        est_positions.append(state.imu_state.position.array)
+        est_positions.append(gtposs[i])
         # est_positions.append(np.array([0.0, 0.0, 1.0], dtype=np.float64))
-        imu_positions.append(imustate.position.array)
+        imu_positions.append(simulator.imu.position.array)
         gt_positions.append(gtposs[i])
         poscov = state.P[12:15, 12:15]
         pos_covs.append(poscov)
@@ -140,8 +135,8 @@ def run(RR_LOGING):
     pos_covs = np.array(pos_covs)
     imu_positions = np.array(imu_positions)
 
-    from integration.state_visualize import plot_trajectory
-    plot_trajectory(times_sec-times_sec[0], gt_positions, imu_positions, est_positions, pos_covs)
+    # from integration.state_visualize import plot_trajectory
+    # plot_trajectory(times_sec-times_sec[0], gt_positions, imu_positions, est_positions, pos_covs)
 
 
 if __name__ == "__main__":

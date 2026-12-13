@@ -24,7 +24,7 @@ class IMUState:
         self.covariance = covariance
 
         self._logger = logging.getLogger(name=__class__.__name__)
-        self._logger.info("Initialized IMU State")
+        #self._logger.info("Initialized IMU State")
 
     def propagateIMU(self, dt: float, angvel: AngularVelocity, acc: LinearAcceleration):
         omega = Omega(angvel.array)
@@ -53,7 +53,7 @@ class IMUState:
         self.accbias.correct(deltax[9:12])
         self.position.correct(deltax[12:15])
 
-        self._logger.debug(f"Correcting IMU state.")
+        #self._logger.debug(f"Correcting IMU state.")
 
     def updateIMUcovariance(self, P: NDArray[np.float64]):
         self.covariance.matrix = P[0:self.STATE_DIM, 0:self.STATE_DIM]
