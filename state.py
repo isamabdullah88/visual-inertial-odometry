@@ -114,7 +114,7 @@ class State:
 
     def update(self, marginalize: bool = False):
 
-        H0, r0 = self.camera_states.update(marginalize)
+        H0, r0 = self.camera_states.update(self.P, marginalize)
         
         if (H0.shape[0] > 0) and (r0.shape[0] > 0):
             
