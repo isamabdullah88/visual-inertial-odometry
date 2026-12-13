@@ -48,8 +48,11 @@ class GroundTruth:
 
             x = np.linspace(-radius, radius, numsamples)
             # y = np.concatenate([np.linspace(-3, -2.5, math.floor(numsamples/2)), np.linspace(-2.5, -3, math.ceil(numsamples/2))])
-            y = np.ones(numsamples)*-3.0
-            z = np.linspace(1.5, 2.5, numsamples)
+            # y = np.ones(numsamples)*-3.0
+            # z = np.linspace(1.5, 2.5, numsamples)
+            t = np.linspace(0, 2 * np.pi, numsamples)
+            y = -3 - 0.5 * np.sin(2*t)
+            z = 2 + 0.5 * np.cos(4*t)
             positions = [np.array([x[i], y[i], z[i]]).reshape(-1) for i in range(numsamples)]
 
             # angles = np.linspace(0, -2 * np.pi, numsamples)

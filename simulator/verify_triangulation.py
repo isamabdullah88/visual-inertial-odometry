@@ -7,6 +7,7 @@ from imu import IMUState, Position, Velocity, CovarianceMatrix, Bias
 from .state_sim import StateSim
 from core import AngularVelocity, LinearAcceleration
 from .simulator import Simulator
+from sensors import CameraSensor, IMUSensor
 
 from core import setup_logging
 import logging
@@ -17,14 +18,14 @@ def constants():
     with open("config.json", "r") as f:
         config = json.load(f)
 
-    gt_rate = config["IMU"]["rate"]
-    imu_rate = config["IMU"]["rate"]
-    camera_rate = config["Camera"]["rate"]
-    omega_noise = config["IMU"]["noise"]["gyro"]
-    acc_noise = config["IMU"]["noise"]["accel"]
-    omega_bias_noise = np.array(config["IMU"]["bias"]["gyro"], dtype=np.float64)
-    acc_bias_noise = np.array(config["IMU"]["bias"]["accel"], dtype=np.float64)
-    pixnoise = config["Camera"]["noise_density"]
+    gt_rate = IMUSensor.RATE
+    imu_rate = IMUSensor.RATE
+    camera_rate = CameraSensor.RATE
+    omega_noise = IMUSensor.NOISE_OMEGA
+    acc_noise = IMUSensor.NOISE_ACC
+    omega_bias_noise = np.array(IMUSensor.BIAS_OMEGA, dtype=np.float64)
+    acc_bias_noise = np.array(IMUSensor.BIAS_ACC, dtype=np.float64)
+    pixnoise = CameraSensor.NOISE_STD
 
     return gt_rate, imu_rate, camera_rate, omega_noise, acc_noise, omega_bias_noise, acc_bias_noise, pixnoise
 
