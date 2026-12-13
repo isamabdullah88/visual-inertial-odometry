@@ -57,14 +57,22 @@ class TrackingSim(FeatureTracks):
     def track(self, features: list[tuple[int, Point]]):
         matched_feats = []
 
-        for feature in features:
-            for tfeature in self.tracked_features:
+        for tfeature in self.tracked_features:
+            paired = False
+            for feature in features:
+            # for tfeature in self.tracked_features:
                 if tfeature.featid == feature[0]:
                     tfeature.add_point(feature[1])
                     matched_feats.append(feature[0])
+                    paired = True
                     continue
 
-        self._logger.info(f"Tracking {matched_feats} features in the current frame.")
+            if not paired:
+                tfeature.deactivate()
+
+        
+
+        # self._logger.info(f"Tracking {matched_feats} features in the current frame.")
         for feature in features:
             if feature[0] not in matched_feats:
                 self.tracked_features.append(FeatureTrack(feature[0], feature[1]))
@@ -81,7 +89,7 @@ class TrackingSim(FeatureTracks):
         # cv2.imshow("Tracked Features", img)
         # cv2.waitKey(0)
 
-    def residualize(self, features: list[FeatureTrack], camstates: list[CameraState]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    def residualize(self, features: list[FeatureTrack], camstates: list[CameraState], P: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         # Triangulate all complete features and return the residuals and Jacobians for the update step
         # r0 = np.empty(1,)
         # H0 = np.empty((1, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates)))
@@ -92,8 +100,12 @@ class TrackingSim(FeatureTracks):
         # TODO: Fix the feature manager to correctly couple features and camera states.
         # TODO: Fix for case when a feature track is marginilized but the points are not reliable for triangulation. In 
         # that case, remove the feature.
+
         for feature in features:
+            
             self._logger.info(f"\nProcessing feature track: {feature.featid}")
+            self._logger.info(f"Available camera states: {[camstate.id for camstate in camstates]}")
+            self._logger.info(f"Available feature points: {[point.camid for point in feature.points]}")
 
             # Make sure the feature has enough points for triangulation
             if not feature.minpoints():
@@ -197,12 +209,17 @@ class TrackingSim(FeatureTracks):
                 # self._logger.warning(f"Feature track {feature.featid} has large residual norm: {np.linalg.norm(r0_)}. Discarding feature.")
                 # continue
 
-        if not r0 or not H0:
-            # self._logger.warning("No valid residuals or Jacobians computed. Returning empty arrays.")
-            return np.array([]), np.array([])
+            if not feature.mahalanobis_gate(r0_, H0_, P, confidence=0.99):
+                self._logger.warning(f"Feature track {feature.featid} failed Mahalanobis gating. Discarding feature.")
+                continue
+
+        if r0 and H0:
+            r0 = np.concatenate(r0).reshape(-1)
+            H0 = np.concatenate(H0).reshape(-1, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates))
+        else:
+            r0 = np.array([], np.float64)
+            H0 = np.array([], np.float64)
         
-        r0 = np.concatenate(r0).reshape(-1)
-        H0 = np.concatenate(H0).reshape(-1, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates))
 
         # if r0.shape[0] > 0 and np.max(np.abs(r0)) < 1e-6:
         #     self._logger.info(f"Residuals are small, max residual: {np.max(np.abs(r0))}.")
