@@ -19,14 +19,14 @@ def run(RR_LOGING):
     with open("config.json", "r") as f:
         config = json.load(f)
 
-    gt_rate = config["IMU"]["rate"]
-    imu_rate = config["IMU"]["rate"]
-    camera_rate = config["Camera"]["rate"]
+    gt_rate = config["IMU"]["RATE"]
+    imu_rate = config["IMU"]["RATE"]
+    camera_rate = config["Camera"]["RATE"]
     omega_noise = config["IMU"]["noise"]["gyro"]
     acc_noise = config["IMU"]["noise"]["accel"]
     omega_bias_noise = config["IMU"]["bias"]["gyro"]
     acc_bias_noise = config["IMU"]["bias"]["accel"]
-    pixnoise = config["Camera"]["noise_density"]
+    pixnoise = config["Camera"]["NOISE_STD"]
 
 
     dtcam = imu_rate / camera_rate

@@ -26,7 +26,7 @@ class Point:
         # return self.array
 
     def pixel2normalized(self) -> NDArray[np.float64]:
-        fu, fv, cu, cv = CameraSensor().intrinsics
+        fu, fv, cu, cv = CameraSensor().INTRINSICS
         normpt = self.array
         normpt[0] = (normpt[0] - cu) / fu
         normpt[1] = (normpt[1] - cv) / fv

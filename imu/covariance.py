@@ -3,7 +3,7 @@ from numpy.typing import NDArray
 from imu.omega import Omega
 from imu.acceleration import Acceleration
 from imu.quaternion import Quaternion
-from imu.constants import NoiseOmega, NoiseAcc
+from sensors import IMUSensor
 
 class CovarianceMatrix:
     def __init__(self, covariance: NDArray[np.float64] = np.zeros((15, 15))):
@@ -11,7 +11,7 @@ class CovarianceMatrix:
             raise ValueError("Covariance matrix must be a 15x15 array")
         self.matrix = covariance
 
-        self.Q = self.QMatrix(NoiseOmega().NOISE, NoiseOmega().BIAS, NoiseAcc().NOISE, NoiseAcc().BIAS)
+        self.Q = self.QMatrix(IMUSensor().NOISE_OMEGA, IMUSensor().BIAS_OMEGA, IMUSensor().NOISE_ACC, IMUSensor().BIAS_ACC)
 
     def copy(self) -> "CovarianceMatrix":
         return CovarianceMatrix(self.matrix.copy())

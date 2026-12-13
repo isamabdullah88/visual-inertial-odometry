@@ -16,7 +16,7 @@ class CameraStates:
         self.STATE_DIM = CAM_STATE_DIMS
         self.numstates = 0
         self.camera_sensor = CameraSensor()
-        self.sigma_noise = CameraSensor().noise_density**2
+        self.sigma_noise = CameraSensor().NOISE_STD**2
         self.quaternion_IMU2C = self.camera_sensor.getquaternion()
         self.position_CinIMU = Position(self.camera_sensor.getposition())
         self.states: list[CameraState] = []
@@ -56,7 +56,7 @@ class CameraStates:
         self.numstates -= 1
 
     def exceeds_window(self) -> bool:
-        self._logger.debug(f"Number of camera states: {self.numstates}. Maximum allowed: {NUM_RUNNING_CAMERA_STATES}.")
+        # self._logger.debug(f"Number of camera states: {self.numstates}. Maximum allowed: {NUM_RUNNING_CAMERA_STATES}.")
         return self.numstates > NUM_RUNNING_CAMERA_STATES
 
     def jacobian(self, quaternion: Quaternion):
@@ -69,7 +69,7 @@ class CameraStates:
 
         return J
 
-    def update(self, marginalize: bool) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    def update(self, P: NDArray[np.float64], marginalize: bool) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         if marginalize:
             #self._logger.info("Marginalizing the oldest camera state to maintain {NUM_RUNNING_CAMERA_STATES} sliding window of states.")
             oldest_state = self.states[0]
@@ -80,7 +80,7 @@ class CameraStates:
             features = self.feature_tracks.complete_features()
             # self._logger.info(f"Completed tracked features: {len(features)}")
 
-        r0, H0 = self.feature_tracks.residualize(features, self.states)
+        r0, H0 = self.feature_tracks.residualize(features, self.states, P)
 
         return r0, H0
 
