@@ -54,9 +54,9 @@ class TriangulationSim(Triangulation):
         #self._logger.info(f"Running residual and Jacobian computation for feature {feature_track.featid}.")
 
         N = len(camstates)
-        r_j = []
-        Hf_j = []
-        Hx_j = np.zeros((2*feature_track.numpoints, IMU_STATE_DIMS + CAM_STATE_DIMS * N))
+        r_j = np.zeros((2*feature_track.numpoints,), np.float64)
+        Hf_j = np.zeros((2*feature_track.numpoints, 3), np.float64)
+        Hx_j = np.zeros((2*feature_track.numpoints, IMU_STATE_DIMS + CAM_STATE_DIMS * N), np.float64)
         self._logger.info(f"Hx_j shape: {Hx_j.shape}")
 
         # Index for residuals is tracked independently because the feature track may not have points for all camera states in the MSCKF state.
@@ -68,11 +68,11 @@ class TriangulationSim(Triangulation):
             G_pos_Ci = camstate.position.array
             orientation = quat2euler(camstate.quaternion).array*180/np.pi
             # self._logger.info(f"Camera {i} State orientation: {orientation[0]:.04f}, {orientation[1]:.04f}, {orientation[2]:.04f} degrees")
-            # self._logger.info(f"Camera {i} State position: {G_pos_Ci[0]:.03f}, {G_pos_Ci[1]:.03f}, {G_pos_Ci[2]:.03f}")
+            self._logger.info(f"Camera {i} State position: {G_pos_Ci[0]:.03f}, {G_pos_Ci[1]:.03f}, {G_pos_Ci[2]:.03f}")
             # self._logger.info(f"Camera {i} State orientation: {orientation[0]:.04f}, {orientation[1]:.04f}, {orientation[2]:.04f} degrees")
-            # gtpos = camstate.gtpos.array
-            # self._logger.info(f"Camera {i} Ground truth position: {gtpos[0]:.03f}, {gtpos[1]:.03f}, {gtpos[2]:.03f}")
-            # gtquat = quat2euler(camstate.gtquat).array*180/np.pi
+            gtpos = camstate.gtpos.array
+            self._logger.info(f"Camera {i} Ground truth position: {gtpos[0]:.03f}, {gtpos[1]:.03f}, {gtpos[2]:.03f}")
+            gtquat = quat2euler(camstate.gtquat).array*180/np.pi
             # self._logger.info(f"Camera {i} Ground truth orientation: {gtquat[0]:.03f}, {gtquat[1]:.03f}, {gtquat[2]:.03f} degrees")
 
             Ci_posf = Ci_G_R @ (G_posf - G_pos_Ci)
@@ -89,7 +89,7 @@ class TriangulationSim(Triangulation):
             # pointi = feature_track.get_point(i)
             pointi = feature_track.camid2point(camstate.id)
 
-            self._logger.info(f"Camera id: {camstate.id}, Point camid: {pointi.camid if pointi else 'None'}")
+            # self._logger.info(f"Camera id: {camstate.id}, Point camid: {pointi.camid if pointi else 'None'}")
             if pointi is None:
                 # self._logger.warning(f"Feature track {feature_track.featid} does not have a point for camera {camstate.id}. Skipping this camera state.")
                 continue
@@ -109,22 +109,23 @@ class TriangulationSim(Triangulation):
             Hpos_i = -Hf_i
             
             Hx_i = np.hstack((Htheta_i, Hpos_i))
-            self._logger.info(f"Iteration {i}: Hx_i shape: {Hx_i.shape}, Hf_i shape: {Hf_i.shape}, Htheta_i shape: {Htheta_i.shape}, Hpos_i shape: {Hpos_i.shape}")
+            # self._logger.info(f"Iteration {i}: Hx_i shape: {Hx_i.shape}, Hf_i shape: {Hf_i.shape}, Htheta_i shape: {Htheta_i.shape}, Hpos_i shape: {Hpos_i.shape}")
 
-            r_j.append(ri)
-            Hf_j.append(Hf_i)
-            
+            # r_j.append(ri)
+            # Hf_j.append(Hf_i)
+            r_j[residx*2:(residx+1)*2] = ri
+            Hf_j[residx*2:(residx+1)*2, :] = Hf_i
             Hx_j[residx*2:(residx+1)*2, IMU_STATE_DIMS + i*CAM_STATE_DIMS: IMU_STATE_DIMS + (i+1)*CAM_STATE_DIMS] = Hx_i
             residx += 1
 
-        r_j = np.array(r_j).reshape(-1)
-        Hf_j = np.array(Hf_j).reshape(-1, 3)
+        # r_j = np.array(r_j).reshape(-1)
+        # Hf_j = np.array(Hf_j).reshape(-1, 3)
         # Hx_j = np.array(Hx_j).reshape(-1, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates))
 
-        # U, Sigma, Vt = np.linalg.svd(Hf_j)
-        # Aj = U[:, 3:]
-        Q, R_qr = np.linalg.qr(Hf_j, mode='complete')
-        Aj = Q[:, 3:]
+        U, Sigma, Vt = np.linalg.svd(Hf_j)
+        Aj = U[:, 3:]
+        # Q, R_qr = np.linalg.qr(Hf_j, mode='complete')
+        # Aj = Q[:, :-3]
 
         # zeros = Aj.T @ Hf_j
         #self._logger.debug(f"Aj is left null space of Hf_j: {np.sum(zeros)}")
