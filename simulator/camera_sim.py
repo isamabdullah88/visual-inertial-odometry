@@ -32,7 +32,7 @@ class CameraModel:
 
             X, Y, Z = C_posf[0], C_posf[1], C_posf[2]
 
-            if Z <= 0.02:
+            if Z <= 0.02 or Z > 5.0:
                 continue
 
             u = self.fu * X/Z + self.cu
