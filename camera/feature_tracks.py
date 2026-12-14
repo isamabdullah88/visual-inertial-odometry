@@ -44,7 +44,7 @@ class FeatureTracks:
 
     def remove_features(self, features: list[FeatureTrack]):
         #self._logger.info(f"Removing features after being tracked.")
-        self._logger.info(f"Features to remove: {[feature.featid for feature in features]}")
+        # self._logger.info(f"Features to remove: {[feature.featid for feature in features]}")
         toremove = []
         for feature in features:
             for tfeature in self.tracked_features:
@@ -54,7 +54,7 @@ class FeatureTracks:
 
         for featid in toremove:
             self.tracked_features = [f for f in self.tracked_features if f.featid != featid]
-        self._logger.info(f"Removed features: {toremove}")
+        # self._logger.info(f"Removed features: {toremove}")
 
     def features_in_camera(self, camid: int) -> list[FeatureTrack]:
         # Returns a list of features that were observed in the specified camera state (camid).

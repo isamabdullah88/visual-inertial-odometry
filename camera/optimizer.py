@@ -160,7 +160,7 @@ class Optimizer:
         rmse = np.sqrt(cost / feature_track.numpoints)
         # if cost > self._cost_conv_threshold: #or np.linalg.norm(delpsi) > PSI_CONV_THRESHOLD:
         if rmse > self._cost_conv_threshold:
-            self._logger.warning(f"Gauss-Newton optimization for feature {feature_track.featid} diverged with final cost {cost}. Aborting optimization.")
+            self._logger.warning(f"Gauss-Newton optimization for feature {feature_track.featid} diverged with final cost {rmse}. Aborting optimization.")
             return None
 
         # if np.linalg.norm(delpsi) > PSI_CONV_THRESHOLD:

@@ -103,6 +103,7 @@ class FeatureTrack:
 
         # Determine the threshold based on the chi-squared distribution
         threshold = chi2.ppf(confidence, df=rn.shape[0])
+        self._logger.debug(f"Mahalanobis gating threshold for feature track {self.featid} at {confidence*100:.1f}% confidence: {threshold:.4f}")
 
         if mhdistance < threshold:
             return True
