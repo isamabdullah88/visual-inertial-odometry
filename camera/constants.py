@@ -22,6 +22,6 @@ RESIDUAL_NORM_THRESHOLD = tracking_config["residual_norm_threshold"]
 optimizer_config = config["Optimizer"]
 # Optimizer parameters
 MAX_OPTIMIZER_ITERATIONS = optimizer_config["max_iterations"]
-COST_CONV_THRESHOLD = optimizer_config["cost_conv_threshold"]
+RMSE_NORM_CONV_TRESHOLD = optimizer_config["rmse_norm_conv_threshold"]
 PSI_CONV_THRESHOLD = optimizer_config["psi_conv_threshold"]
 DAMPING_FACTOR = optimizer_config["damping_factor"]

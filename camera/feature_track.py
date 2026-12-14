@@ -1,9 +1,11 @@
 import logging
 import numpy as np
+from numpy.typing import NDArray
+from scipy.stats import chi2
 from .point import Point
 from .camera_state import CameraState
 from .constants import MIN_NUM_POINTS_FOR_TRIANGULATION, BASELINE_THRESHOLD
-
+from sensors import CameraSensor
 
 class FeatureTrack:
     def __init__(self, featid: int, initpt: Point):
@@ -46,7 +48,7 @@ class FeatureTrack:
         for point in self.points:
             if point.camid == camid:
                 return point
-        #self._logger.warning(f"Camera ID {camid} not found in feature track {self.featid}.")
+        self._logger.warning(f"Camera ID {camid} not found in feature track {self.featid}.")
         return None
 
     def minpoints(self) -> bool:
@@ -80,5 +82,34 @@ class FeatureTrack:
         else:
             self._logger.warning(f"Feature track {self.featid} has insufficient baseline ({max_baseline:.4f} m). Minimum required is {BASELINE_THRESHOLD:.4f} m.")
             return False
+
+
+
+    def mahalanobis_gate(self, rn: NDArray[np.float64], Hn: NDArray[np.float64], P: NDArray[np.float64],
+                         sigma: float=CameraSensor.NOISE_STD, confidence=0.95):
+        # Calculate the Mahalanobis distance for the residual and Jacobian of the feature track.
+        # rn: Residual vector for the feature track.
+        # Hn: Jacobian matrix for the feature track.
+        # P: Covariance matrix of the state.
+        # sigma: Standard deviation of the measurement noise.
+        # confidence: Confidence level for the gate (default is 95%).
+
+        # Compute the innovation covariance
+        S = Hn @ P @ Hn.T + sigma**2 * np.eye(Hn.shape[0])
+
+        # Compute the Mahalanobis distance
+        mhdistance = rn.T @ np.linalg.inv(S) @ rn
+        self._logger.debug(f"Mahalanobis distance for feature track {self.featid}: {mhdistance:.4f}")
+
+        # Determine the threshold based on the chi-squared distribution
+        threshold = chi2.ppf(confidence, df=rn.shape[0])
+        self._logger.debug(f"Mahalanobis gating threshold for feature track {self.featid} at {confidence*100:.1f}% confidence: {threshold:.4f}")
+
+        if mhdistance < threshold:
+            return True
+        else:
+            self._logger.warning(f"Feature track {self.featid} failed Mahalanobis gating. Distance: {mhdistance:.4f}, Threshold: {threshold:.4f}")
+            return False
+
 
         

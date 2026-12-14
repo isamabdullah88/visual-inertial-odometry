@@ -5,12 +5,12 @@ import logging
 from .camera_state import CameraState
 from .feature_track import FeatureTrack, Point
 from .utilities import id2state
-from .constants import COST_CONV_THRESHOLD, PSI_CONV_THRESHOLD, DAMPING_FACTOR
+from .constants import RMSE_NORM_CONV_TRESHOLD, PSI_CONV_THRESHOLD, DAMPING_FACTOR
 
 class Optimizer:
-    def __init__(self, num_iterations: int, cost_conv_threshold: float):
+    def __init__(self, num_iterations: int, rmse_norm_conv_threshold: float):
         self._num_iterations = num_iterations
-        self._cost_conv_threshold = cost_conv_threshold
+        self._cost_conv_threshold = rmse_norm_conv_threshold
 
         self._logger = logging.getLogger(name=__class__.__name__)
 
@@ -30,7 +30,7 @@ class Optimizer:
 
         A = np.hstack((d0, -d1))
         b = G_pos_Cm - G_pos_C0
-        self._logger.debug(f"Shapes: A: {A.shape}, b: {b.shape}, d0: {d0.shape}, d1: {d1.shape}")
+        # self._logger.debug(f"Shapes: A: {A.shape}, b: {b.shape}, d0: {d0.shape}, d1: {d1.shape}")
 
         Z = np.linalg.solve(A.T @ A, A.T @ b)
 
@@ -38,15 +38,15 @@ class Optimizer:
         G_posfm = G_pos_Cm.reshape(3, 1) + Z[1] * d1
 
         G_posf = ((G_posf0 + G_posfm) / 2.0).reshape(-1)
-        self._logger.info(f"Shapes: G_posf0: {G_posf0.shape}, G_posfm: {G_posfm.shape}, G_posf: {G_posf.shape}, Z: {Z.shape}, A: {A.shape}, b: {b.shape}")
+        # self._logger.info(f"Shapes: G_posf0: {G_posf0.shape}, G_posfm: {G_posfm.shape}, G_posf: {G_posf.shape}, Z: {Z.shape}, A: {A.shape}, b: {b.shape}")
 
         self._logger.debug(f"Least squares ray-intersection estimate: {G_posf[0]:.03f}, {G_posf[1]:.03f}, {G_posf[2]:.03f}.")
         self._logger.debug(f"Normalized points: ({u0:.03f}, {v0:.03f}) and ({um:.03f}, {vm:.03f}).")
         
         return G_posf
 
-    def gauss_newton_step(self, feature_track:FeatureTrack, camstates: list[CameraState], alpha: float, beta: float, rho: float):
-        # alpha, beta and rho are in {C0} frame
+    def gauss_newton_step(self, feature_track:FeatureTrack, camstates: list[CameraState], alpha: float, beta: float, rho0: float):
+        # alpha, beta and rho0 are in {C0} frame
 
         H = np.zeros((3, 3))
         g = np.zeros((3,))
@@ -64,7 +64,7 @@ class Optimizer:
             Ci_C0_R = Ci_G_R @ C0_G_R.T
             Ci_pos_C0 = Ci_G_R @ (G_pos_C0 - G_pos_Ci).array
 
-            hi = Ci_C0_R @ np.array([alpha, beta, 1.0]) + rho * Ci_pos_C0
+            hi = Ci_C0_R @ np.array([alpha, beta, 1.0]) + rho0 * Ci_pos_C0
             # zi = feature_track.get_point(i).undistort().pixel2normalized()
             zihat = hi[0:2].copy() / hi[2]
             zi = feature_track.get_point(i).pixel2normalized()
@@ -84,7 +84,7 @@ class Optimizer:
             r2 = Ci_C0_R[:, 1].reshape(3, 1)
             Jright = np.hstack((r1, r2, Ci_pos_C0.reshape(3, 1)))
 
-            # 2x3 Jacobian of the predicted measurement w.r.t the inverse depth parameters (alpha, beta, rho)
+            # 2x3 Jacobian of the predicted measurement w.r.t the inverse depth parameters (alpha, beta, rho0)
             Ji = Jleft @ Jright
 
             H += Ji.T @ Ji
@@ -119,7 +119,7 @@ class Optimizer:
 
         cam0 = id2state(point0.camid, camstates)
         camm = id2state(pointm.camid, camstates)
-        self._logger.info(f"point0 camid: ({point0.camid}, camstate id: {cam0.id}), pointm (camid: {pointm.camid}, camsate id: {camm.id})")
+        # self._logger.info(f"point0 camid: ({point0.camid}, camstate id: {cam0.id}), pointm (camid: {pointm.camid}, camsate id: {camm.id})")
         
         # Cm_C0_R = camlast.quaternion.rotationmat() @ camfirst.quaternion.rotationmat().T
         # C0_pos_Cm = camfirst.quaternion.rotationmat() @ (camfirst.position.array - camlast.position.array)
@@ -131,12 +131,12 @@ class Optimizer:
         C0_posf = C0_G_R @ (G_posf - G_pos_C0)
         # z = feature_track.get_point(0).undistort().pixel2normalized()
         # z = feature_track.get_point(0).pixel2normalized()
-        X, Y, Z = C0_posf[0], C0_posf[1], C0_posf[2]
-        alpha, beta, rho = X/Z, Y/Z, 1/Z
+        X0, Y0, Z0 = C0_posf[0], C0_posf[1], C0_posf[2]
+        alpha0, beta0, rho0 = X0/Z0, Y0/Z0, 1.0/Z0
 
         cost = np.inf
         for k in range(self._num_iterations):
-            delpsi, cost = self.gauss_newton_step(feature_track, camstates, alpha, beta, rho)
+            delpsi, cost = self.gauss_newton_step(feature_track, camstates, alpha0, beta0, rho0)
             
             # if cost_ > cost:
             #     break
@@ -146,25 +146,27 @@ class Optimizer:
             #     #self._logger.warning(f"Gauss-Newton optimization for feature {feature_track.featid} diverged with cost {cost}. Aborting optimization.")
                 # return None
 
-            alpha += delpsi[0]
-            beta += delpsi[1]
-            rho += delpsi[2]
+            alpha0 += delpsi[0]
+            beta0 += delpsi[1]
+            rho0 += delpsi[2]
     
             # if np.linalg.norm(delpsi) < PSI_CONV_THRESHOLD:
             #     break
 
-            # self._logger.info(f"Gauss-Newton iteration {k+1}: cost={cost}, delpsi={delpsi}, parameters: alpha={alpha}, beta={beta}, rho={rho}")
-            if cost < self._cost_conv_threshold:
-                break
+            # self._logger.info(f"Gauss-Newton iteration {k+1}: cost={cost}, delpsi={delpsi}, parameters: alpha0={alpha0}, beta0={beta0}, rho0={rho0}")
+            # if cost < self._cost_conv_threshold:
+            #     break
 
-        if cost > self._cost_conv_threshold: #or np.linalg.norm(delpsi) > PSI_CONV_THRESHOLD:
-            self._logger.warning(f"Gauss-Newton optimization for feature {feature_track.featid} diverged with final cost {cost}. Aborting optimization.")
+        rmse = np.sqrt(cost / feature_track.numpoints)
+        # if cost > self._cost_conv_threshold: #or np.linalg.norm(delpsi) > PSI_CONV_THRESHOLD:
+        if rmse > self._cost_conv_threshold:
+            self._logger.warning(f"Gauss-Newton optimization for feature {feature_track.featid} diverged with final cost {rmse}. Aborting optimization.")
             return None
 
         # if np.linalg.norm(delpsi) > PSI_CONV_THRESHOLD:
         #     self._logger.warning(f"Gauss-Newton optimization for feature {feature_track.featid} did not converge. Final parameter change: {np.linalg.norm(delpsi)}. Aborting optimization.")
         #     return None
         
-        self._logger.info(f"Gauss-Newton completed. Final reprojection error: {cost}, with parameters: alpha={alpha}, beta={beta}, rho={rho}")
+        self._logger.info(f"Gauss-Newton completed. Final reprojection error: {cost}, with parameters: alpha0={alpha0}, beta0={beta0}, rho0={rho0}")
 
-        return np.array([alpha/rho, beta/rho, 1/rho])
+        return np.array([alpha0/rho0, beta0/rho0, 1/rho0])

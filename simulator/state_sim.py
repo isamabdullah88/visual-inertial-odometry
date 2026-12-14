@@ -30,7 +30,7 @@ class StateSim(State):
 
     def update(self, marginalize: bool = False):
     
-        H0, r0 = self.camera_states.update(marginalize)
+        H0, r0 = self.camera_states.update(self.P, marginalize)
         
         if (H0.shape[0] > 0) and (r0.shape[0] > 0):
             
@@ -41,18 +41,24 @@ class StateSim(State):
             deltax = self.update_covariance(r0, H0)
             self._logger.info(f"\nCorrection with Kalman Gain:")
             IMU_STATE_DIMS = 15
+            imu_deltapos = deltax[12:15]
+            imu_accbias = deltax[9:12]
+            imu_deltavel = deltax[6:9]
             c0_deltapos = deltax[IMU_STATE_DIMS + 3:IMU_STATE_DIMS + 6]
             c1_deltapos = deltax[IMU_STATE_DIMS + 9:IMU_STATE_DIMS + 12]
             c2_deltapos = deltax[IMU_STATE_DIMS + 15:IMU_STATE_DIMS + 18]
             # c0_deltapos = deltax[IMU_STATE_DIMS + 0:IMU_STATE_DIMS + 3]
             # c1_deltapos = deltax[IMU_STATE_DIMS + 6:IMU_STATE_DIMS + 9]
             # c2_deltapos = deltax[IMU_STATE_DIMS + 12:IMU_STATE_DIMS + 15]
+            self._logger.info(f"Correction in IMU vel: {imu_deltavel[0]:.03f}, {imu_deltavel[1]:.03f}, {imu_deltavel[2]:.03f}")
+            self._logger.info(f"Correction in IMU pos: {imu_deltapos[0]:.03f}, {imu_deltapos[1]:.03f}, {imu_deltapos[2]:.03f}")
+            self._logger.info(f"Correction in IMU posbias: {imu_accbias[0]:.03f}, {imu_accbias[1]:.03f}, {imu_accbias[2]:.03f}")
             self._logger.info(f"Correction in Camera 0 pos: {c0_deltapos[0]:.03f}, {c0_deltapos[1]:.03f}, {c0_deltapos[2]:.03f}")
             self._logger.info(f"Correction in Camera 1 pos: {c1_deltapos[0]:.03f}, {c1_deltapos[1]:.03f}, {c1_deltapos[2]:.03f}")
             self._logger.info(f"Correction in Camera 2 pos: {c2_deltapos[0]:.03f}, {c2_deltapos[1]:.03f}, {c2_deltapos[2]:.03f}")
-            self._logger.info(f"Correction with Kalman gain DeltaX: {[f'{x:.03f}' for x in deltax]}")
+            # self._logger.info(f"Correction with Kalman gain DeltaX: {[f'{x:.03f}' for x in deltax]}")
 
-            self._logger.info(f"States before correction:")
+            # self._logger.info(f"States before correction:")
             # cam0_quat = quat2euler(self.camera_states.states[0].quaternion).array*180/np.pi
             # cam1_quat = quat2euler(self.camera_states.states[1].quaternion).array*180/np.pi
             # cam2_quat = quat2euler(self.camera_states.states[2].quaternion).array*180/np.pi
@@ -68,7 +74,7 @@ class StateSim(State):
 
             self.correct(deltax)
 
-            self._logger.info(f"States after correction:")
+            # self._logger.info(f"States after correction:")
             # cam0_quat = quat2euler(self.camera_states.states[0].quaternion).array*180/np.pi
             # cam1_quat = quat2euler(self.camera_states.states[1].quaternion).array*180/np.pi
             # cam2_quat = quat2euler(self.camera_states.states[2].quaternion).array*180/np.pi

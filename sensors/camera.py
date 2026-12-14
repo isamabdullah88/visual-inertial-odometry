@@ -26,40 +26,36 @@ class CameraSensor:
     #     [-0.0257744366974, 0.00375618835797, 0.999660727178, 0.00981073058949],
     #     [0.0, 0.0, 0.0, 1.0]
     # ]))
-    translation: tuple[float, float, float] = tuple(camera_config["extrinsics"]["translation"])
-    rotation: tuple[float, float, float] = tuple(camera_config["extrinsics"]["rotation"])
+    TRANSLATION: tuple[float, float, float] = tuple(camera_config["extrinsics"]["TRANSLATION"])
+    ROTATION: tuple[float, float, float] = tuple(camera_config["extrinsics"]["ROTATION"])
 
-    rate: float = camera_config["rate"]
-    resolution: tuple[int, ...] = (camera_config["width"], camera_config["height"])
-    camera_model: str = "pinhole"
-    # intrinsics: tuple[float, ...] = (457.587, 456.134, 379.999, 255.238) #fu, fv, cu, cv
-    intrinsics: tuple[float, ...] = (camera_config["fu"], camera_config["fv"], camera_config["cu"], camera_config["cv"]) # fu, fv, cu, cv
-    distortion_model: str = "radial-tangential"
+    RATE: float = camera_config["RATE"]
+    WIDTH_PX: float = camera_config["width"]
+    HEIGHT_PX: float = camera_config["height"]
+    CAMERA_MODEL: str = "pinhole"
+    # INTRINSICS: tuple[float, ...] = (457.587, 456.134, 379.999, 255.238) #fu, fv, cu, cv
+    INTRINSICS: tuple[float, ...] = (camera_config["fu"], camera_config["fv"], camera_config["cu"], camera_config["cv"]) # fu, fv, cu, cv
+    DISTORTION_MODEL: str = "radial-tangential"
     # distortion_coefficients: tuple[float, ...] = (-0.28368365,  0.07451284, -0.00010473, -3.55590700e-05)
-    distortion_coefficients: tuple[float, ...] = (camera_config["distortion_coefficients"]["k1"], camera_config["distortion_coefficients"]["k2"],
+    DISTORTION_COEFFICIENTS: tuple[float, ...] = (camera_config["distortion_coefficients"]["k1"], camera_config["distortion_coefficients"]["k2"],
                                                        camera_config["distortion_coefficients"]["p1"], camera_config["distortion_coefficients"]["p2"])
-    noise_density: float = camera_config["noise_density"]
-
-    # def __post_init__(self):
-    #     self.extrinsics.flags.writeable = False
+    NOISE_STD: float = camera_config["noise"]
 
     def getposition(self) -> NDArray[np.float64]:
-        return np.array(list(self.translation))
+        return np.array(list(self.TRANSLATION))
 
     def getquaternion(self) -> Quaternion:
-        # return np.array(list(self.rotation))
-        # TODO: Remove this hardcoded rotation.
-        return euler2quat(EulerAngles(np.array(list(self.rotation), np.float64)))
+        return euler2quat(EulerAngles(np.array(list(self.ROTATION), np.float64)))
 
     def getintrinsics(self) -> NDArray[np.float64]:
-        intrinsics = np.eye(3)
-        intrinsics[0, 0] = self.intrinsics[0]
-        intrinsics[1, 1] = self.intrinsics[1]
-        intrinsics[0, 2] = self.intrinsics[2]
-        intrinsics[1, 2] = self.intrinsics[3]
-        return intrinsics
+        INTRINSICS = np.eye(3)
+        INTRINSICS[0, 0] = self.INTRINSICS[0]
+        INTRINSICS[1, 1] = self.INTRINSICS[1]
+        INTRINSICS[0, 2] = self.INTRINSICS[2]
+        INTRINSICS[1, 2] = self.INTRINSICS[3]
+        return INTRINSICS
 
     def getD(self) -> NDArray[np.float64]:
-        return np.array(list(self.distortion_coefficients))
+        return np.array(list(self.DISTORTION_COEFFICIENTS))
 
     
