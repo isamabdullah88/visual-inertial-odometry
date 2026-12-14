@@ -38,7 +38,7 @@ def initialize(simulator: Simulator, gtposs: np.ndarray, gtquats: np.ndarray, dt
     initpos = Position(gtposs[0])
     initomegabias = Bias(np.array([0.0, 0.0, 0.0], dtype=np.float64))
     initaccbias = Bias(np.array([0.0, 0.0, 0.0], dtype=np.float64))
-    initcov = CovarianceMatrix(np.eye(15, dtype=np.float64)*1e-15)
+    initcov = CovarianceMatrix(np.eye(15, dtype=np.float64)*1e-6)
 
     simulator.imu.initialize(initquat, initvel, initpos)
 
@@ -52,11 +52,11 @@ def run(RR_LOGING):
     gt_rate, imu_rate, camera_rate, omega_noise, acc_noise, omega_bias_noise, acc_bias_noise, pixnoise = constants()
 
     dtcam = imu_rate / camera_rate
-    simulator = Simulator(ttime=50, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
+    simulator = Simulator(ttime=80, imu_rate=imu_rate, gt_rate=gt_rate, imu_noiseomega=omega_noise, imu_noiseacc=acc_noise,
                           imu_biasomega=omega_bias_noise, imu_biasacc=acc_bias_noise, pixnoise=pixnoise)
     
-    gtdata, imudata = simulator.generate("line", 2*np.pi, radius=10)
-    # gtdata, imudata = simulator.generate("circle", 2*np.pi, radius=5)
+    # gtdata, imudata = simulator.generate("line", 2*np.pi, radius=10)
+    gtdata, imudata = simulator.generate("circle", 2*np.pi, radius=5)
 
     gtposs, gtquats = gtdata
     imuaccs, imuomegas = imudata
@@ -86,6 +86,7 @@ def run(RR_LOGING):
         state.propagate(dt, angvel, acc)
 
         if i % dtcam == 0:
+            logger.info(f"i: {i}")
             camquat = (simulator.IMU2CAM_quat * gtquats[i])
             camquat, img, features = simulator.image(gtposs[i], gtquats[i])
             # logger.info(f"Camera image features detected: {len(features)}")
