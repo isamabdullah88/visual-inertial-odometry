@@ -58,7 +58,7 @@ class EuRoCDataset:
         self.gt_idx = int(np.argmin(np.abs(gtt - t0)))
         # self.gt_end_idx = int(np.searchsorted(gtt, end_time, side="right")) - 1
 
-        #self._logger.info(
+        self._logger.info(
             f"Aligned start at t0={t0} ns | "
             f"camt_idx={self.camt_idx}, "
             f"imut_idx={self.imut_idx}, "
@@ -69,7 +69,7 @@ class EuRoCDataset:
         # Offsets the readings to start from the specified index for each sensor.
         import math
         if idx < 200:
-            #self._logger.warning(f"Offset index should be greater than IMU rate (200) to ensure sufficient IMU readings for initialization. Received idx={idx}.")
+            self._logger.warning(f"Offset index should be greater than IMU rate (200) to ensure sufficient IMU readings for initialization. Received idx={idx}.")
 
         self.imut_idx += idx
         self.camt_idx += math.floor(idx * (self.cam_rate/self.imu_rate))

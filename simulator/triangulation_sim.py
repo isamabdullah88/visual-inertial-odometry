@@ -99,13 +99,12 @@ class TriangulationSim(Triangulation):
             zihat = np.array([xhat/zhat, yhat/zhat])
 
             ri = zi - zihat
-            # self._logger.info(f"Zi: ({zi[0]:.03f}, {zi[1]:.03f}), Zihat: ({zihat[0]:.03f}, {zihat[1]:.03f}), Residual: ({ri[0]:.03f}, {ri[1]:.03f})")
+            self._logger.info(f"Zi: ({zi[0]:.03f}, {zi[1]:.03f}), Zihat: ({zihat[0]:.03f}, {zihat[1]:.03f}), Residual: ({ri[0]:.03f}, {ri[1]:.03f})")
 
             Jproj_i = 1/zhat*np.array([[1, 0, -xhat/zhat], [0, 1, -yhat/zhat]])
 
             Hf_i = Jproj_i @ Ci_G_R
             Htheta_i = Jproj_i @ Position(Ci_posf).skew()
-            # Htheta_i = np.zeros((2, 3), np.float64)
             Hpos_i = -Hf_i
             
             Hx_i = np.hstack((Htheta_i, Hpos_i))
