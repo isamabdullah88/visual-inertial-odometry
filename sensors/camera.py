@@ -45,7 +45,10 @@ class CameraSensor:
         return np.array(list(self.TRANSLATION))
 
     def getquaternion(self) -> Quaternion:
-        return euler2quat(EulerAngles(np.array(list(self.ROTATION), np.float64)))
+        # if len(list(self.ROTATION)) != 3:
+        #     raise ValueError("ROTATION must be a tuple of 3 elements")
+        # return euler2quat(EulerAngles(np.array(list(self.ROTATION), np.float64)))
+        return Quaternion(np.array(list(self.ROTATION), np.float64))
 
     def getintrinsics(self) -> NDArray[np.float64]:
         INTRINSICS = np.eye(3)
