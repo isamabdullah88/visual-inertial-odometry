@@ -5,7 +5,7 @@ from core import AngularVelocity, LinearAcceleration
 import logging
 
 class IMUModel:
-    def __init__(self, hertz: int, noiseomega: float = 0.01, noiseacc: float = 0.1, biasomega: NDArray[np.float64] = np.zeros(3), 
+    def __init__(self, hertz: float, noiseomega: float = 0.01, noiseacc: float = 0.1, biasomega: NDArray[np.float64] = np.zeros(3), 
                  biasacc: NDArray[np.float64] = np.zeros(3)):
         
         self.hertz = hertz
