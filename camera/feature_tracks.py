@@ -73,9 +73,9 @@ class FeatureTracks:
             if trackfeat.active:
                 lastpt = trackfeat.get_last_point()
                 x, y = int(lastpt.array[0]), int(lastpt.array[1])
-                cv2.circle(mask, (x, y), radius=5, color=0, thickness=-1)
+                cv2.circle(mask, (x, y), radius=20, color=0, thickness=-1)
 
-        features = cv2.goodFeaturesToTrack(imgcurr, maxcorners, 0.5, 5, mask=mask)
+        features = cv2.goodFeaturesToTrack(imgcurr, maxcorners, 0.9, 20, mask=mask)
         if features is None:
             #self._logger.warning(f"No new features found for camera {camid}.")
             return
@@ -110,7 +110,7 @@ class FeatureTracks:
         for i in range(pts.shape[0]):
             if status[i] == 1:
                 self.tracked_features[i].add_point(Point(camid, np.squeeze(pts[i, :])))
-                cv2.circle(self.disp_img, np.squeeze(pts[i, :]).astype(int), radius=3, color=(0, 255, 0), thickness=-1)
+                cv2.circle(self.disp_img, np.squeeze(pts[i, :]).astype(int), radius=3, color=(0, 0, 255), thickness=-1)
             else:
                 self.tracked_features[i].deactivate()
                 #self._logger.info(f"Feature {i} lost, removing from tracked features.")
@@ -122,8 +122,8 @@ class FeatureTracks:
 
         # cv2.imwrite(f"images/{self._imgidx:04d}.png", self.disp_img)
         # self._imgidx += 1
-        # cv2.imshow("Feature Tracking", self.disp_img)
-        # cv2.waitKey(0)
+        cv2.imshow("Feature Tracking", self.disp_img)
+        cv2.waitKey(0)
         
         #self._logger.info(f"Tracking features for camera {camid}. Active features: {self.numactive_features()}. Total features: {self.numfeatures}.")
 
