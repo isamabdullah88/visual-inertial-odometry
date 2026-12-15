@@ -5,11 +5,11 @@ from imu import Quaternion, Position, euler2quat
 from core import EulerAngles
 
 class GroundTruth:
-    def __init__(self, hertz: int):
+    def __init__(self, hertz: float):
         self.hertz = hertz
         self.dt = 1.0 / hertz
 
-    def generate_gt(self, sequence: str, ttime: int = 100, tangle: float = 2 * np.pi, radius: float = 5.0) -> tuple[list[NDArray[np.float64]], list[Quaternion]]:
+    def generate_gt(self, sequence: str, ttime: float = 100, tangle: float = 2 * np.pi, radius: float = 5.0) -> tuple[list[NDArray[np.float64]], list[Quaternion]]:
 
         positions = []
         orientations = []
@@ -32,8 +32,8 @@ class GroundTruth:
             x = radius * np.sin(t)
             y = radius * np.cos(t)
             # y = radius * np.ones(numsamples)
-            z = 2 + np.cos(4*t)
-            # z = np.ones(numsamples)*2
+            # z = 2 + np.cos(4*t)
+            z = np.ones(numsamples)*2
             positions = [np.array([x[i], y[i], z[i]]).reshape(-1) for i in range(numsamples)]
 
             angles = np.linspace(0, tangle, numsamples)
