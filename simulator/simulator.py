@@ -1,51 +1,45 @@
 from camera.point import Point
-from imu import Quaternion, euler2quat
-from core import EulerAngles
+from imu import Quaternion
 import numpy as np
 from numpy.typing import NDArray
+
+from simulator.house import solid_house
 
 from .groundtruth import GroundTruth
 from .imu_sim import IMUModel
 from .camera_sim import CameraModel
 from .tracking_sim import TrackingSim
-from sensors import CameraSensor
+from sensors import CameraSensor, IMUSensor
 
-import json
 import rerun as rr
 
 class Simulator:
-    def __init__(self, ttime: int = 10, imu_rate: int = 200, gt_rate: int = 200, imu_noiseomega: float = 0.0,
+    def __init__(self, ttime: float = 10, imu_rate: float = 200, gt_rate: float = 200, imu_noiseomega: float = 0.0,
                  imu_noiseacc: float = 0.0, imu_biasomega: NDArray[np.float64] = np.zeros(3),
                  imu_biasacc: NDArray[np.float64] = np.zeros(3), pixnoise: float = 1.0):
         
         self.G_pos = [0, 0, 0]
         self.G_orientation = Quaternion(np.array([0, 0, 0, 1.0], np.float64))
 
-        # self.IMU2CAM_quat = euler2quat(EulerAngles(np.array([-np.pi/2, 0, 0], np.float64))) * euler2quat(EulerAngles(np.array([0, np.pi/2, 0], np.float64)))
         self.IMU2CAM_quat = CameraSensor().getquaternion()
 
         self.imu_rate = imu_rate
         self.gt_rate = gt_rate
         self.ttime = ttime
 
-        # self.house3d = make_solid_3d_house()
-        with open("config.json", "r") as f:
-            config = json.load(f)
-        camera_config = config["Camera"]
+        self.house3D = solid_house(center=np.array([0.0, 0.0, 0.0]), scale=0.75)
 
         self.imu_noiseomega = imu_noiseomega
         self.imu_noiseacc = imu_noiseacc
         self.imu_biasomega = imu_biasomega  # Gyroscope bias
         self.imu_biasacc = imu_biasacc  # Accelerometer bias
 
+
+
         self.gt = GroundTruth(hertz=gt_rate)
         self.imu = IMUModel(hertz=imu_rate, noiseomega=self.imu_noiseomega, noiseacc=self.imu_noiseacc)
-        self.camera = CameraModel(
-            fu=camera_config["fu"],
-            fv=camera_config["fv"],
-            cu=camera_config["cu"],
-            cv=camera_config["cv"]
-        )
+        K = CameraSensor().getintrinsics()
+        self.camera = CameraModel(fu=K[0, 0], fv=K[1, 1], cu=K[0, 2], cv=K[1, 2], width=CameraSensor().WIDTH_PX, height=CameraSensor().HEIGHT_PX)
         self.tracking = TrackingSim()
         self.landmarks3D = self.tracking.landmarks3D
         self.pixnoise = 0.0
@@ -56,14 +50,16 @@ class Simulator:
     def gt_dt(self):
         return 1.0 / self.gt_rate
 
-    def image(self, gtpos: NDArray[np.float64], gtquat: Quaternion) -> tuple[Quaternion, NDArray[np.uint8], list[tuple[int, Point]]]:
+    def image(self, gtpos: NDArray[np.float64], gtquat: Quaternion) -> tuple[Quaternion, NDArray[np.uint8]]:
         quat = (self.IMU2CAM_quat * gtquat) # In JPL convention, quaternion composition right to left
         C_G_R = quat.rotationmat()
         # G_pos_C = np.zeros(3)
         
-        img, features = self.camera.project2img(self.landmarks3D, gtpos, C_G_R, self.pixnoise)
+        # img, features = self.camera.project2img(self.landmarks3D, gtpos, C_G_R, self.pixnoise)
+        img = self.camera.project2img(C_G_R, gtpos, self.camera.width, self.camera.height, self.house3D["panels"], noise_std=self.pixnoise)
         
-        return quat, img, features
+        # return quat, img, features
+        return quat, img
 
     def generate(self, sequence: str, tangle: float, radius: float = 5.0) -> tuple[tuple[list[np.ndarray], list[Quaternion]], tuple[list[np.ndarray], list[np.ndarray]]]:
         gtdata = self.gt.generate_gt(sequence, self.ttime, tangle,radius)

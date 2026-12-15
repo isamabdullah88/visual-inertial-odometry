@@ -19,45 +19,46 @@ class TrackingSim(FeatureTracks):
         self.triangulator = TriangulationSim()
 
     def getlandmarks3D(self) -> list[NDArray[np.float64]]:
-        # landmarks3D = [np.array([0.0, 0.0, 2.5], np.float64)]
-
         landmarks3D = []
         xrange = 4
         yrange = 4
         zrange = 2
         numsamples = 10
 
-        # radius = 2.5
-        # xs = np.linspace(-xrange, xrange, numsamples)
-        # ys = np.linspace(-yrange, yrange, int(numsamples))
-        # zs = np.linspace(-zrange, zrange*2, int(numsamples))
+        radius = 2.5
+        xs = np.linspace(-xrange, xrange, numsamples)
+        ys = np.linspace(-yrange, yrange, int(numsamples))
+        zs = np.linspace(-zrange, zrange*2, int(numsamples))
 
-        # for x in xs:
-        #     for y in ys:
-        #         for z in zs:
-        #             if x**2 + y**2 <= radius**2:
-        #                 landmarks3D.append(np.array([x, y, z], np.float64))
+        for x in xs:
+            for y in ys:
+                for z in zs:
+                    if x**2 + y**2 <= radius**2:
+                        landmarks3D.append(np.array([x, y, z], np.float64))
+
         
-        n_points=500
-        r_min=2.0
-        r_max=3.5          # Set r_min == r_max for a thin surface
-        z_min=-1.0
-        z_max=4.0
-        center=(0.0, 0.0)
-        seed=42
 
-        rng = np.random.default_rng(seed)
-        theta = rng.uniform(0.0, 2.0 * np.pi, n_points)
-        z = rng.uniform(z_min, z_max, n_points)
+        
+        # n_points=500
+        # r_min=2.0
+        # r_max=3.5          # Set r_min == r_max for a thin surface
+        # z_min=-1.0
+        # z_max=4.0
+        # center=(0.0, 0.0)
+        # seed=42
 
-        # sqrt(uniform) keeps area density uniform if r_max > r_min
-        r = np.sqrt(rng.uniform(r_min**2, r_max**2, n_points))
+        # rng = np.random.default_rng(seed)
+        # theta = rng.uniform(0.0, 2.0 * np.pi, n_points)
+        # z = rng.uniform(z_min, z_max, n_points)
 
-        x = center[0] + r * np.cos(theta)
-        y = center[1] + r * np.sin(theta)
+        # # sqrt(uniform) keeps area density uniform if r_max > r_min
+        # r = np.sqrt(rng.uniform(r_min**2, r_max**2, n_points))
 
-        for i in range(n_points):
-            landmarks3D.append(np.array([x[i], y[i], z[i]], np.float64))
+        # x = center[0] + r * np.cos(theta)
+        # y = center[1] + r * np.sin(theta)
+
+        # for i in range(n_points):
+        #     landmarks3D.append(np.array([x[i], y[i], z[i]], np.float64))
 
         return landmarks3D
 
