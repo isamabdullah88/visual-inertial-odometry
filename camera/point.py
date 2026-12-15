@@ -21,6 +21,11 @@ class Point:
     def undistort(self) -> "Point":
         K = CameraSensor().getintrinsics()
         D = CameraSensor().getD()
+
+        if D[0] == 0 and D[1] == 0 and D[2] == 0 and D[3] == 0:
+            #self._logger.debug(f"No distortion coefficients provided. Returning original point.")
+            return self
+
         undt_pts = np.squeeze(cv2.undistortPoints(self.array.reshape(-1, 1, 2).copy(), K, D).reshape(-1, 2))
         return Point(camid=self.camid, array=undt_pts.astype(np.float64))
         # return self.array

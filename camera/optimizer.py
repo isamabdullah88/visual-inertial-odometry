@@ -15,15 +15,15 @@ class Optimizer:
         self._logger = logging.getLogger(name=__class__.__name__)
 
     def least_squares2(self, point0: Point, pointm: Point, camstate0: CameraState, camstatem: CameraState) -> NDArray[np.float64]:
-        # u0, v0 = point0.undistort().pixel2normalized()
-        # um, vm = pointm.undistort().pixel2normalized()
+        u0, v0 = point0.undistort().pixel2normalized()
+        um, vm = pointm.undistort().pixel2normalized()
         #self._logger.debug(f"Computing least squares estimate of inverse depth for points: ({point0.array[0]}, {point0.array[1]}) and ({pointm.array[0]}, {pointm.array[1]}).")
         G_pos_C0 = camstate0.position.array
         G_pos_Cm = camstatem.position.array
         C0_G_R = camstate0.quaternion.rotationmat()
         Cm_G_R = camstatem.quaternion.rotationmat()
-        u0, v0 = point0.pixel2normalized()
-        um, vm = pointm.pixel2normalized()
+        # u0, v0 = point0.pixel2normalized()
+        # um, vm = pointm.pixel2normalized()
 
         d0 = (C0_G_R.T @ np.array([u0, v0, 1.0])).reshape(3, 1)
         d1 = (Cm_G_R.T @ np.array([um, vm, 1.0])).reshape(3, 1)
@@ -65,9 +65,9 @@ class Optimizer:
             Ci_pos_C0 = Ci_G_R @ (G_pos_C0 - G_pos_Ci).array
 
             hi = Ci_C0_R @ np.array([alpha, beta, 1.0]) + rho0 * Ci_pos_C0
-            # zi = feature_track.get_point(i).undistort().pixel2normalized()
+            zi = feature_track.get_point(i).undistort().pixel2normalized()
             zihat = hi[0:2].copy() / hi[2]
-            zi = feature_track.get_point(i).pixel2normalized()
+            # zi = feature_track.get_point(i).pixel2normalized()
 
             # if hi[2] < 0.2 or hi[2] > 20.0:
                 # self._logger.warning(f"Feature {feature_track.featid} has invalid depth {hi[2]} in camera {camstates[i].id}. Skipping this observation.")
