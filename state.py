@@ -118,13 +118,13 @@ class State:
         
         if (H0.shape[0] > 0) and (r0.shape[0] > 0):
             
-            #self._logger.debug(f"Updating state with {self.camera_states.numstates} camera states. H0 shape: {H0.shape}, r0 shape: {r0.shape}")
-            
             deltax = self.update_covariance(r0, H0)
 
+            self._logger.debug(f"Correcting state with deltax: {deltax}")
+
             self.correct(deltax)
-        # else:
-            #self._logger.warning("No valid features to update. Skipping update.")
+        else:
+            self._logger.warning("No valid features to update. Skipping update.")
 
         if marginalize:
             self.camera_states.delete_oldest_state()

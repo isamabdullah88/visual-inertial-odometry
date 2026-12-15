@@ -128,18 +128,17 @@ class FeatureTracks:
         #self._logger.info(f"Tracking features for camera {camid}. Active features: {self.numactive_features()}. Total features: {self.numfeatures}.")
 
     
-    def residualize(self, features: list[FeatureTrack], camstates: list[CameraState]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    def residualize(self, features: list[FeatureTrack], camstates: list[CameraState], P: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         # Triangulate all complete features and return the residuals and Jacobians for the update step
-        r0 = np.array([])
-        H0 = np.empty((0, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates)))
+        r0 = []
+        H0 = []
 
-        write = False
         for feature in features:
-            #self._logger.info(f"Triangulating and residual computation for feature {feature.featid}.")
 
+            self._logger.debug(f"Processing feature track {feature.featid}")
             # Make sure the feature has enough points for triangulation
             if not feature.minpoints():
-                self._logger.warning(f"Feature track {feature.featid} does not have enough points for triangulation. Required: {feature.minpoints()}, Found: {feature.numpoints}.")
+                self._logger.warning(f"Feature track {feature.featid} does not have enough points for triangulation. Required: {3}, Found: {feature.numpoints}.")
                 continue
 
             # Camera baseline gate
@@ -158,17 +157,29 @@ class FeatureTracks:
             
             r0_, H0_ = self.triangulator.triangulate(camstates, feature)
 
-            if (r0_.shape[0] > 0) and (H0_.shape[0] > 0):
-                r0 = np.concatenate((r0, r0_))
-                H0 = np.vstack((H0, H0_))
-
-            if np.linalg.norm(r0_) > RESIDUAL_NORM_THRESHOLD:
-                self._logger.warning(f"Feature track {feature.featid} has large residual norm: {np.linalg.norm(r0_)}. Discarding feature.")
+            if r0_.shape[0] == 0 or H0_.shape[0] == 0:
+                self._logger.warning(f"Triangulation failed for feature track {feature.featid}.")
                 continue
 
-        # if write:
-        #     cv2.imwrite(f"images/{self._imgidx:04d}.png", self.disp_img)
-        #     self._imgidx += 1
+            if not feature.mahalanobis_gate(r0_, H0_, P, confidence=0.95):
+                    self._logger.warning(f"Feature track {feature.featid} failed Mahalanobis gating. Discarding feature.")
+                    continue
+
+            # if np.linalg.norm(r0_) > RESIDUAL_NORM_THRESHOLD:
+            #     self._logger.warning(f"Feature track {feature.featid} has large residual norm: {np.linalg.norm(r0_)}. Discarding feature.")
+            #     continue
+            if (r0_.shape[0] > 0) and (H0_.shape[0] > 0):
+                r0.append(r0_)
+                H0.append(H0_)
+
+
+        if r0 and H0:
+            r0 = np.concatenate(r0).reshape(-1)
+            H0 = np.concatenate(H0).reshape(-1, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates))
+        else:
+            r0 = np.array([], np.float64)
+            H0 = np.array([], np.float64)
+            
         self.remove_features(features)
         
         return H0, r0

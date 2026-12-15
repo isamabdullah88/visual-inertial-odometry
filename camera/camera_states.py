@@ -60,12 +60,13 @@ class CameraStates:
         return self.numstates > NUM_RUNNING_CAMERA_STATES
 
     def jacobian(self, quaternion: Quaternion):
-        # Jacobian of the camera state with respect to the IMU state and the camera state itself.
-        # The number of states is decremented by 1 because the new camera state has not been added yet.
+        # Jacobian of the new camera state w.r.t. the current filter state
+        # Original Mourikis MSCKF IMU error-state ordering:
+        # [0:3] dtheta_I, [3:6] db_g, [6:9] dv_I, [9:12] db_a, [12:15] dp_I
         J = np.zeros((self.STATE_DIM, self._IMU_STATE_DIM + self.STATE_DIM * (self.numstates - 1)))
         J[0:3, 0:3] = self.quaternion_IMU2C.rotationmat()
         J[3:6, 0:3] = -quaternion.rotationmat().T @ self.position_CinIMU.skew()
-        J[3:6, 6:9] = np.eye(3)
+        J[3:6, 12:15] = np.eye(3)
 
         return J
 

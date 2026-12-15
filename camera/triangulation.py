@@ -38,65 +38,85 @@ class Triangulation:
         return False
 
 
+    def get_zoned_camstates(self, feature_track: FeatureTrack, camstates: list[CameraState]) -> list[CameraState]:
+        # Returns a list of camera states that correspond to the camera IDs in the feature track.
+        zonedcamstates = []
+        for point in feature_track.points:
+            camstate = id2state(point.camid, camstates)
+            if camstate is not None:
+                zonedcamstates.append(camstate)
+            else:
+                self._logger.warning(f"Camera state with ID {point.camid} not found for feature track {feature_track.featid}.")
+        return zonedcamstates
+
+
     def triangulate(self, camstates: list[CameraState], feature_track: FeatureTrack) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         # Triangulates a feature track using the camera states it is observed in and returns the residuals and Jacobians for the update step.
         # camstates: All camera states available in the MSCKF state.
 
-        camstates_zoned = [id2state(point.camid, camstates) for point in feature_track.points]
+
+        self._logger.info(f"All available features points: {[point.camid for point in feature_track.points]}")
+        self._logger.info(f"All avaialble camera states: {[camstate.id for camstate in camstates]}")
+
+        zonedcamstates = self.get_zoned_camstates(feature_track, camstates)
         #self._logger.info(f"Triangulating feature track {feature_track.featid} with {feature_track.numpoints} points across {len(camstates_zoned)} observed camera states.")
 
         optimizer = Optimizer(num_iterations=MAX_OPTIMIZER_ITERATIONS, rmse_norm_conv_threshold=RMSE_NORM_CONV_TRESHOLD)
 
         # Use the Gauss-Newton method to estimate the 3D position of the feature in the global frame and anchor camera frame {C_0}.
-        C0_posf = optimizer.gauss_newton(feature_track, camstates_zoned)
+        C0_posf = optimizer.gauss_newton(feature_track, zonedcamstates)
         if C0_posf is None:
-            # self._logger.warning(f"Gauss-Newton optimization failed for feature track {feature_track.featid}. Discarding feature.")
+            self._logger.warning(f"Gauss-Newton optimization failed for feature track {feature_track.featid}. Discarding feature.")
             return np.array([]), np.array([])
-        
-        G_posf = camstates_zoned[0].quaternion.rotationmat().T @ C0_posf + camstates_zoned[0].position.array
+        G_posf = camstates[0].quaternion.rotationmat().T @ C0_posf + camstates[0].position.array
 
         #self._logger.info(f"Triangulated feature {feature_track.featid} at global position: {G_posf}")
         #self._logger.info(f"Running residual and Jacobian computation for feature {feature_track.featid}.")
 
-        r_j = []
-        Hf_j = []
-        Hx_j = np.zeros((2*feature_track.numpoints, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates)))
+        N = len(camstates)
+        r_j = np.zeros((2*feature_track.numpoints,), np.float64)
+        Hf_j = np.zeros((2*feature_track.numpoints, 3), np.float64)
+        Hx_j = np.zeros((2*feature_track.numpoints, IMU_STATE_DIMS + CAM_STATE_DIMS * N), np.float64)
 
-        for i in range(feature_track.numpoints):
+        residx = 0
+        for i, camstate in enumerate(camstates):
             
-            Ci_G_R = camstates_zoned[i].quaternion.rotationmat()
-            G_pos_Ci = camstates_zoned[i].position.array
+            Ci_G_R = camstate.quaternion.rotationmat()
+            G_pos_Ci = camstate.position.array
 
-            Ci_posf = Ci_G_R @ (G_pos_Ci - G_posf)
+            Ci_posf = Ci_G_R @ (G_posf - G_pos_Ci)
             xhat, yhat, zhat = Ci_posf
 
-            pointi = feature_track.get_point(i)
-            # zi = pointi.undistort().pixel2normalized()
-            zi = pointi.pixel2normalized()
+            if zhat <= 0:
+                self._logger.warning(f"Feature track {feature_track.featid} is behind camera {camstate.id}. Skipping this camera state.")
+                return np.array([]), np.array([])
+
+            pointi = feature_track.camid2point(camstate.id)
+
+            if pointi is None:
+                # self._logger.warning(f"Feature track {feature_track.featid} does not have a point for camera {camstate.id}. Skipping this camera state.")
+                continue
+
+            zi = pointi.undistort().pixel2normalized()
             zihat = np.array([xhat/zhat, yhat/zhat])
 
             ri = zi - zihat
 
-            J_proj_i = 1/zhat*np.array([[1, 0, -xhat/zhat], [0, 1, -yhat/zhat]])
+            Jproj_i = 1/zhat*np.array([[1, 0, -xhat/zhat], [0, 1, -yhat/zhat]])
+            
+            Hf_i = Jproj_i @ Ci_G_R
+            Htheta_i = Jproj_i @ Position(Ci_posf).skew()
+            Hpos_i = -Hf_i
+            
+            Hx_i = np.hstack((Htheta_i, Hpos_i))
 
-            H_f_i = J_proj_i @ Ci_G_R
-            H_c_i = J_proj_i @ np.hstack((Position(Ci_posf).skew(), -Ci_G_R))
-
-            r_j.append(ri)
-            Hf_j.append(H_f_i)
-
-            colidx = id2state_idx(pointi.camid, camstates)
-            Hx_j[i:i+2, colidx*CAM_STATE_DIMS:(colidx+1)*CAM_STATE_DIMS] = H_c_i
-
-        r_j = np.array(r_j).reshape(-1, 1)
-        Hf_j = np.array(Hf_j).reshape(-1, 3)
-        Hx_j = np.array(Hx_j).reshape(-1, IMU_STATE_DIMS + CAM_STATE_DIMS * len(camstates))
+            r_j[residx*2:(residx+1)*2] = ri
+            Hf_j[residx*2:(residx+1)*2, :] = Hf_i
+            Hx_j[residx*2:(residx+1)*2, IMU_STATE_DIMS + i*CAM_STATE_DIMS: IMU_STATE_DIMS + (i+1)*CAM_STATE_DIMS] = Hx_i
+            residx += 1
 
         U, Sigma, Vt = np.linalg.svd(Hf_j)
         Aj = U[:, 3:]
-
-        zeros = Aj.T @ Hf_j
-        #self._logger.debug(f"Aj is left null space of Hf_j: {np.sum(zeros)}")
         
         r0 = (Aj.T @ r_j).reshape(-1)
         H0 = Aj.T @ Hx_j
