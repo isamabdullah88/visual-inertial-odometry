@@ -3,6 +3,7 @@ import logging
 from core.datatypes import AngularVelocity, LinearAcceleration
 import numpy as np
 import cv2
+import rerun as rr
 
 from imu import IMUState
 from imu import Quaternion, Velocity, Position, Bias, CovarianceMatrix
@@ -13,6 +14,8 @@ from datasets import EuRoCDataset
 setup_logging(level=logging.DEBUG)
 
 logger = logging.getLogger()
+rr.init("VIO-EuRoC-Dataset", spawn=True)
+rr.log("world/", rr.ViewCoordinates.RIGHT_HAND_Z_UP, static=True)
 
 
 dataset = EuRoCDataset("../Datasets/machine_hall/MH_01_easy")
@@ -27,7 +30,7 @@ velocity = Velocity(gtdata["velocity"])
 position = Position(gtdata["position"])
 omegabias = Bias(gtdata["bias_omega"])
 accbias = Bias(gtdata["bias_acceleration"])
-covariance = CovarianceMatrix(np.eye(15) * 1e-4)
+covariance = CovarianceMatrix(np.eye(15) * 1e-2)
 
 IMUstate = IMUState(
     quaternion,
@@ -41,7 +44,7 @@ IMUstate = IMUState(
 
 state = State(IMUstate)
 
-N_STEPS = 800
+N_STEPS = 3000
 times_sec = []
 est_positions = []
 gt_positions = []
@@ -83,6 +86,15 @@ for i in range(N_STEPS):
     logger.info("\n")
     logger.info(f"--------Step {i + 1}/{N_STEPS}: dt={dt:.6f}s, t={timestamp * 1e-9:.6f}s--------")
     logger.info("\n")
+
+    # Rerun logging for visualization
+    rr.set_time("time", duration=timestamp * 1e-9)
+    rr.log("world/filter_track", rr.LineStrips3D([est_positions], colors=[255, 0, 0], radii=0.001))
+    rr.log("world/gt_track", rr.LineStrips3D([gt_positions], colors=[0, 255, 0], radii=0.001))
+    rr.log("world/filter_pose", rr.Transform3D(translation=state.imu_state.position.array, mat3x3=state.imu_state.quaternion.rotationmat().T),
+            rr.TransformAxes3D(axis_length=0.25))
+    rr.log("world/gt_pose", rr.Transform3D(translation=gt_positions[-1] if gt_positions else np.zeros(3), mat3x3=quaternion.rotationmat().T),
+            rr.TransformAxes3D(axis_length=0.25))
 
     times_sec.append(timestamp * 1e-9)
     estpos = state.imu_state.position.array.copy()
