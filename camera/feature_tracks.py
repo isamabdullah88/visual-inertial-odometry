@@ -120,12 +120,8 @@ class FeatureTracks:
 
         self.init_features(imgcurr, camid, NUM_MAX_FEATURES//2)
 
-        # cv2.imwrite(f"images/{self._imgidx:04d}.png", self.disp_img)
-        # self._imgidx += 1
         cv2.imshow("Feature Tracking", self.disp_img)
         cv2.waitKey(0)
-        
-        #self._logger.info(f"Tracking features for camera {camid}. Active features: {self.numactive_features()}. Total features: {self.numfeatures}.")
 
     
     def residualize(self, features: list[FeatureTrack], camstates: list[CameraState], P: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
@@ -150,10 +146,6 @@ class FeatureTracks:
             if not self.triangulator.parallax_gate(feature, camstates):
                 self._logger.warning(f"Feature track {feature.featid} does not have sufficient parallax for triangulation.")
                 continue
-
-            # write = True
-            # for point in feature.points:
-            #     cv2.circle(self.disp_img, point.array.astype(int), radius=2, color=(0, 0, 255), thickness=-1)
             
             r0_, H0_ = self.triangulator.triangulate(camstates, feature)
 
@@ -165,9 +157,6 @@ class FeatureTracks:
                     self._logger.warning(f"Feature track {feature.featid} failed Mahalanobis gating. Discarding feature.")
                     continue
 
-            # if np.linalg.norm(r0_) > RESIDUAL_NORM_THRESHOLD:
-            #     self._logger.warning(f"Feature track {feature.featid} has large residual norm: {np.linalg.norm(r0_)}. Discarding feature.")
-            #     continue
             if (r0_.shape[0] > 0) and (H0_.shape[0] > 0):
                 r0.append(r0_)
                 H0.append(H0_)
