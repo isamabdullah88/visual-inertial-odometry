@@ -50,43 +50,109 @@ class CameraModel:
     #     return img, features
 
 
-    def project2img(self, R_CG, p_C_G, width, height, house_panels, noise_std=1.5):
+    def _clip_poly_near(self, poly_C: np.ndarray, z_near: float) -> np.ndarray:
+        """Clips a 3D convex polygon against the camera near plane z >= z_near."""
+        if np.all(poly_C[:, 2] >= z_near):
+            return poly_C
+        if np.all(poly_C[:, 2] < z_near):
+            return np.empty((0, 3), dtype=np.float64)
+
+        out = []
+        n = len(poly_C)
+        for i in range(n):
+            p0 = poly_C[i]
+            p1 = poly_C[(i + 1) % n]
+            in0 = p0[2] >= z_near
+            in1 = p1[2] >= z_near
+            if in0:
+                out.append(p0)
+            if in0 != in1:
+                t = (z_near - p0[2]) / (p1[2] - p0[2])
+                out.append(p0 + t * (p1 - p0))
+        return np.asarray(out, dtype=np.float64) if len(out) >= 3 else np.empty((0, 3))
+
+
+    def project2img(self, R_CG, p_C_G, width, height, house_panels, noise_std=1.5, ssaa=2, z_near=0.1):
         """
-        Renders a clean, subpixel-accurate 2D BGR frame of the tiled 3D house
-        optimized for VIO corner detection and KLT optical flow.
+        Renders a geometrically consistent, occlusion-exact 2D BGR frame using a
+        perspective-correct 1/Z buffer, near-plane clipping, and SSAA for stable KLT.
         """
         K = self.K
-        fx, fy, cx, cy = K[0, 0], K[1, 1], K[0, 2], K[1, 2]
-        img = np.full((height, width, 3), (65, 50, 42), dtype=np.uint8)
+        W, H = width * ssaa, height * ssaa
 
-        visible = []
+        # Pixel-center-aligned intrinsics so INTER_AREA downsampling has zero subpixel bias
+        fx = K[0, 0] * ssaa
+        fy = K[1, 1] * ssaa
+        cx = K[0, 2] * ssaa + 0.5 * (ssaa - 1)
+        cy = K[1, 2] * ssaa + 0.5 * (ssaa - 1)
+
+        img_hi = np.full((H, W, 3), (65, 50, 42), dtype=np.uint8)
+        inv_zbuf = np.zeros((H, W), dtype=np.float32)  # Stores 1/Z (larger = closer)
+
         for panel in house_panels:
-            quad_C = (panel["quad"] - p_C_G) @ R_CG.T  # (4, 3)
-            if np.any(quad_C[:, 2] <= 0.25):
-                continue
+            quad_C = (panel["quad"] - p_C_G) @ R_CG.T
 
-            # Backface culling (in {C}, camera is at origin so ray = quad_C[0])
+            # Backface culling (exact for any planar polygon in camera frame {C})
             if np.dot(R_CG @ panel["normal"], quad_C[0]) >= 0.0:
                 continue
 
-            u = fx * (quad_C[:, 0] / quad_C[:, 2]) + cx
-            v = fy * (quad_C[:, 1] / quad_C[:, 2]) + cy
-            if u.max() < 0 or u.min() >= width or v.max() < 0 or v.min() >= height:
+            poly_C = self._clip_poly_near(quad_C, z_near)
+            if len(poly_C) < 3:
                 continue
 
-            depth = float(quad_C[:, 2].mean())
-            visible.append((depth, np.column_stack((u, v)), panel["color"]))
+            inv_z = 1.0 / poly_C[:, 2]
+            us = fx * poly_C[:, 0] * inv_z + cx
+            vs = fy * poly_C[:, 1] * inv_z + cy
 
-        # Painter's algorithm: draw farthest tiles first
-        visible.sort(key=lambda item: -item[0])
+            if us.max() < 0 or us.min() >= W or vs.max() < 0 or vs.min() >= H:
+                continue
 
-        # Render with 1/16-pixel subpixel precision (shift=4) for jitter-free KLT
-        shift = 4
-        scale_fp = 1 << shift
-        for _, uv_quad, rgb in visible:
-            poly_pts = np.round(uv_quad * scale_fp).astype(np.int32)
-            bgr = (int(rgb[2]), int(rgb[1]), int(rgb[0]))
-            cv2.fillConvexPoly(img, poly_pts, bgr, lineType=cv2.LINE_AA, shift=shift)
+            rgb = panel["color"]
+            bgr = np.array([rgb[2], rgb[1], rgb[0]], dtype=np.uint8)
+
+            # Triangulate clipped convex polygon as a fan: (0, k, k+1)
+            for k in range(1, len(poly_C) - 1):
+                u0, u1, u2 = us[0], us[k], us[k + 1]
+                v0, v1, v2 = vs[0], vs[k], vs[k + 1]
+                iz0, iz1, iz2 = inv_z[0], inv_z[k], inv_z[k + 1]
+
+                area = (u1 - u0) * (v2 - v0) - (v1 - v0) * (u2 - u0)
+                if abs(area) < 1e-6:
+                    continue
+
+                xmin = max(0, int(np.floor(min(u0, u1, u2))))
+                xmax = min(W - 1, int(np.ceil(max(u0, u1, u2))))
+                ymin = max(0, int(np.floor(min(v0, v1, v2))))
+                ymax = min(H - 1, int(np.ceil(max(v0, v1, v2))))
+                if xmin > xmax or ymin > ymax:
+                    continue
+
+                xs = np.arange(xmin, xmax + 1, dtype=np.float64)[None, :]
+                ys = np.arange(ymin, ymax + 1, dtype=np.float64)[:, None]
+
+                inv_area = 1.0 / area
+                w0 = ((u2 - u1) * (ys - v1) - (v2 - v1) * (xs - u1)) * inv_area
+                w1 = ((u0 - u2) * (ys - v2) - (v0 - v2) * (xs - u2)) * inv_area
+                w2 = 1.0 - w0 - w1
+
+                # Slight negative epsilon closes 1-px seams between adjacent tiles
+                inside = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
+                if not np.any(inside):
+                    continue
+
+                # Perspective-correct depth (1/Z is strictly linear in screen space)
+                iz_interp = (w0 * iz0 + w1 * iz1 + w2 * iz2).astype(np.float32)
+
+                z_roi = inv_zbuf[ymin : ymax + 1, xmin : xmax + 1]
+                closer = inside & (iz_interp > z_roi)
+                if np.any(closer):
+                    z_roi[closer] = iz_interp[closer]
+                    img_hi[ymin : ymax + 1, xmin : xmax + 1][closer] = bgr
+
+        if ssaa > 1:
+            img = cv2.resize(img_hi, (width, height), interpolation=cv2.INTER_AREA)
+        else:
+            img = img_hi
 
         if noise_std > 0:
             noise = np.random.default_rng().normal(0.0, noise_std, img.shape)
