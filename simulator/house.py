@@ -3,9 +3,9 @@ import numpy as np
 
 def solid_house(center=np.array([0.0, 0.0, 0.0]), scale=1.0):
     """
-    Builds a clean, convex-ish 3D house mesh with high-contrast tiled facades
-    for reliable VIO feature tracking (KLT / Shi-Tomasi / FAST) and triangulation.
-    Eliminates z-fighting offsets, overhangs, and self-occluding clutter.
+    Builds a 4-way symmetric 3D house mesh (square footprint + 4-sided hip roof)
+    with uniform high-contrast checkerboard tiling across every wall, roof slope,
+    and ground pad for consistent VIO feature tracking from all viewing angles.
     """
     center = np.asarray(center, dtype=float)
     vertices = []
@@ -31,9 +31,7 @@ def solid_house(center=np.array([0.0, 0.0, 0.0]), scale=1.0):
         vertex_colors.extend([color] * 4)
         vertex_normals.extend([n] * 4)
         triangles.append([base_idx, base_idx + 1, base_idx + 2])
-        # Skip second triangle if degenerate (triangular gable)
-        if np.linalg.norm(pts[2] - pts[3]) > 1e-9:
-            triangles.append([base_idx, base_idx + 2, base_idx + 3])
+        triangles.append([base_idx, base_idx + 2, base_idx + 3])
 
         if feat_pts is None:
             feat_pts = np.empty((0, 3), dtype=float)
@@ -48,15 +46,18 @@ def solid_house(center=np.array([0.0, 0.0, 0.0]), scale=1.0):
 
     def add_tiled_face(p0, p1, p2, p3, color_a, color_b, nu, nv, normal_hint, edge_color):
         """
-        Subdivides a planar face into an (nu x nv) high-contrast checkerboard of
-        non-overlapping sub-quads. Every interior tile intersection is an exact
-        3D X-corner with zero z-fighting and zero self-occlusion.
+        Subdivides any planar quad (rectangle or trapezoid) into an (nu x nv)
+        high-contrast checkerboard via bilinear interpolation. Every interior
+        intersection is an exact, non-overlapping 3D X-corner.
         """
         p0, p1, p2, p3 = [np.asarray(p, float) for p in (p0, p1, p2, p3)]
-        u_vec = p1 - p0
-        v_vec = p3 - p0
 
-        n = np.cross(u_vec, v_vec)
+        def interp(u, v):
+            bottom = (1.0 - u) * p0 + u * p1
+            top = (1.0 - u) * p3 + u * p2
+            return (1.0 - v) * bottom + v * top
+
+        n = np.cross(p1 - p0, p3 - p0)
         n /= np.linalg.norm(n)
         if np.dot(n, normal_hint) < 0:
             n = -n
@@ -65,21 +66,24 @@ def solid_house(center=np.array([0.0, 0.0, 0.0]), scale=1.0):
             u0, u1 = iu / nu, (iu + 1) / nu
             for iv in range(nv):
                 v0, v1 = iv / nv, (iv + 1) / nv
-                q0 = p0 + u0 * u_vec + v0 * v_vec
-                q1 = p0 + u1 * u_vec + v0 * v_vec
-                q2 = p0 + u1 * u_vec + v1 * v_vec
-                q3 = p0 + u0 * u_vec + v1 * v_vec
+                q0 = interp(u0, v0)
+                q1 = interp(u1, v0)
+                q2 = interp(u1, v1)
+                q3 = interp(u0, v1)
 
                 color = color_a if (iu + iv) % 2 == 0 else color_b
 
-                # Attach each unique interior X-corner exactly once (at tile's q0)
                 if iu > 0 and iv > 0:
                     corner_3d = (q0 * scale + center + 0.002 * n)[None, :]
                 else:
                     corner_3d = np.empty((0, 3), dtype=float)
 
-                add_quad(q0, q1, q2, q3, color, normal_hint=normal_hint,
-                         edge_color=edge_color, feat_pts=corner_3d)
+                add_quad(
+                    q0, q1, q2, q3, color,
+                    normal_hint=normal_hint,
+                    edge_color=edge_color,
+                    feat_pts=corner_3d,
+                )
 
     # High-contrast, distinct per-surface palette (RGB)
     C_WALL_A   = np.array([235, 228, 210], dtype=np.uint8)
@@ -88,39 +92,44 @@ def solid_house(center=np.array([0.0, 0.0, 0.0]), scale=1.0):
     C_ROOF_B   = np.array([48,  34,  34],  dtype=np.uint8)
     C_GROUND_A = np.array([92,  138, 82],  dtype=np.uint8)
     C_GROUND_B = np.array([42,  64,  40],  dtype=np.uint8)
-    C_GABLE    = np.array([205, 195, 175], dtype=np.uint8)
     C_EDGE     = np.array([30,  35,  42],  dtype=np.uint8)
 
-    # --- 1. Ground Pad (6x5 tiles -> 20 interior X-corners) ---
+    # --- 1. Square Ground Pad (6x6 tiles -> 25 interior X-corners) ---
+    G = 3.8
     add_tiled_face(
-        [-4.0, -3.2, 0.0], [4.0, -3.2, 0.0], [4.0, 3.2, 0.0], [-4.0, 3.2, 0.0],
-        C_GROUND_A, C_GROUND_B, nu=6, nv=5, normal_hint=[0, 0, 1], edge_color=C_EDGE,
+        [-G, -G, 0.0], [G, -G, 0.0], [G, G, 0.0], [-G, G, 0.0],
+        C_GROUND_A, C_GROUND_B, nu=6, nv=6, normal_hint=[0, 0, 1], edge_color=C_EDGE,
     )
 
-    # --- 2. Four Main Walls (X: [-2.2, 2.2], Y: [-1.6, 1.6], Z: [0.0, 2.4]) ---
-    W, D, H = 2.2, 1.6, 2.4
-    # Front (-Y) & Back (+Y): 6x4 tiles -> 15 interior X-corners each
-    add_tiled_face([-W, -D, 0], [ W, -D, 0], [ W, -D, H], [-W, -D, H],
-                   C_WALL_A, C_WALL_B, nu=6, nv=4, normal_hint=[0, -1, 0], edge_color=C_EDGE)
-    add_tiled_face([ W,  D, 0], [-W,  D, 0], [-W,  D, H], [ W,  D, H],
-                   C_WALL_A, C_WALL_B, nu=6, nv=4, normal_hint=[0,  1, 0], edge_color=C_EDGE)
-    # Right (+X) & Left (-X): 4x4 tiles -> 9 interior X-corners each
-    add_tiled_face([ W, -D, 0], [ W,  D, 0], [ W,  D, H], [ W, -D, H],
-                   C_WALL_A, C_WALL_B, nu=4, nv=4, normal_hint=[1,  0, 0], edge_color=C_EDGE)
-    add_tiled_face([-W,  D, 0], [-W, -D, 0], [-W, -D, H], [-W,  D, H],
-                   C_WALL_A, C_WALL_B, nu=4, nv=4, normal_hint=[-1, 0, 0], edge_color=C_EDGE)
+    # --- 2. Four Identical Walls (X & Y: [-2.0, 2.0], Z: [0.0, 2.4]) ---
+    # 6x4 tiles -> 15 interior X-corners on EVERY wall (60 total)
+    W, H = 2.0, 2.4
+    wall_specs = [
+        ([-W, -W, 0], [ W, -W, 0], [ W, -W, H], [-W, -W, H], [ 0, -1, 0]),  # Front (-Y)
+        ([ W,  W, 0], [-W,  W, 0], [-W,  W, H], [ W,  W, H], [ 0,  1, 0]),  # Back  (+Y)
+        ([ W, -W, 0], [ W,  W, 0], [ W,  W, H], [ W, -W, H], [ 1,  0, 0]),  # Right (+X)
+        ([-W,  W, 0], [-W, -W, 0], [-W, -W, H], [-W,  W, H], [-1,  0, 0]),  # Left  (-X)
+    ]
+    for p0, p1, p2, p3, nh in wall_specs:
+        add_tiled_face(p0, p1, p2, p3, C_WALL_A, C_WALL_B, nu=6, nv=4, normal_hint=nh, edge_color=C_EDGE)
 
-    # --- 3. Flush Pitched Roof (no overhang / soffit occlusions) ---
-    Hr = 3.6
-    # Front (-Y) & Back (+Y) slopes: 6x3 tiles -> 10 interior X-corners each
-    add_tiled_face([-W, -D, H], [ W, -D, H], [ W, 0.0, Hr], [-W, 0.0, Hr],
-                   C_ROOF_A, C_ROOF_B, nu=6, nv=3, normal_hint=[0, -1, 1], edge_color=C_EDGE)
-    add_tiled_face([ W,  D, H], [-W,  D, H], [-W, 0.0, Hr], [ W, 0.0, Hr],
-                   C_ROOF_A, C_ROOF_B, nu=6, nv=3, normal_hint=[0,  1, 1], edge_color=C_EDGE)
+    # --- 3. 4-Sided Hip Roof (Truncated Pyramid) ---
+    # 5x3 trapezoidal tiles -> 8 interior X-corners on EVERY roof slope (32 total)
+    Wt, Hr = 0.65, 3.6
+    roof_specs = [
+        ([-W, -W, H], [ W, -W, H], [ Wt, -Wt, Hr], [-Wt, -Wt, Hr], [ 0, -1, 1]),  # Front (-Y)
+        ([ W,  W, H], [-W,  W, H], [-Wt,  Wt, Hr], [ Wt,  Wt, Hr], [ 0,  1, 1]),  # Back  (+Y)
+        ([ W, -W, H], [ W,  W, H], [ Wt,  Wt, Hr], [ Wt, -Wt, Hr], [ 1,  0, 1]),  # Right (+X)
+        ([-W,  W, H], [-W, -W, H], [-Wt, -Wt, Hr], [-Wt,  Wt, Hr], [-1,  0, 1]),  # Left  (-X)
+    ]
+    for p0, p1, p2, p3, nh in roof_specs:
+        add_tiled_face(p0, p1, p2, p3, C_ROOF_A, C_ROOF_B, nu=5, nv=3, normal_hint=nh, edge_color=C_EDGE)
 
-    # Clean triangular gable ends
-    add_quad([ W, -D, H], [ W,  D, H], [ W, 0.0, Hr], [ W, 0.0, Hr], C_GABLE, [ 1, 0, 0], C_EDGE)
-    add_quad([-W,  D, H], [-W, -D, H], [-W, 0.0, Hr], [-W, 0.0, Hr], C_GABLE, [-1, 0, 0], C_EDGE)
+    # --- 4. Flat Roof Cap (3x3 tiles -> 4 interior X-corners for overhead views) ---
+    add_tiled_face(
+        [-Wt, -Wt, Hr], [Wt, -Wt, Hr], [Wt, Wt, Hr], [-Wt, Wt, Hr],
+        C_ROOF_A, C_ROOF_B, nu=3, nv=3, normal_hint=[0, 0, 1], edge_color=C_EDGE,
+    )
 
     return {
         "vertices": np.asarray(vertices, dtype=np.float32),
