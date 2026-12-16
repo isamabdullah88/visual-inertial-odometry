@@ -32,8 +32,8 @@ class GroundTruth:
             x = radius * np.sin(t)
             y = radius * np.cos(t)
             # y = radius * np.ones(numsamples)
-            # z = 2 + np.cos(4*t)
-            z = np.ones(numsamples)
+            z = 1 + np.cos(4*t)
+            # z = np.ones(numsamples)
             positions = [np.array([x[i], y[i], z[i]]).reshape(-1) for i in range(numsamples)]
 
             angles = np.linspace(0, tangle, numsamples)

@@ -35,7 +35,7 @@ class CameraStates:
         camstate = CameraState(self._camid, quaternion, position)
         self.states.append(camstate)
 
-        self.feature_tracks.track(camstate.id-1, camstate.id, self.previmg, img)
+        self.feature_tracks.track(camstate.id, self.previmg, img)
 
         self.previmg = img
         self._camid += 1
