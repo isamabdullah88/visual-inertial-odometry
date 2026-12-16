@@ -1,5 +1,4 @@
 
-import cv2
 import numpy as np
 from numpy.typing import NDArray
 from imu import Position, Quaternion, IMU_STATE_DIMS
@@ -36,11 +35,7 @@ class CameraStates:
         camstate = CameraState(self._camid, quaternion, position)
         self.states.append(camstate)
 
-        if img.ndim != 2:
-            #self._logger.warning(f"Input image must be a grayscale image. Received image with shape: {img.shape}. Converting to grayscale.")
-            img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-
-        self.feature_tracks.track(camstate.id, self.previmg, img)
+        self.feature_tracks.track(camstate.id-1, camstate.id, self.previmg, img)
 
         self.previmg = img
         self._camid += 1
