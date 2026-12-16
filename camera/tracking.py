@@ -23,7 +23,7 @@ class Tracker:
 
         self._logger = logging.getLogger(name=__class__.__name__)
 
-    def lastfeatures(self, features: list[FeatureTrack]) -> NDArray[np.float32]:
+    def lastfeatures(self, features: list[FeatureTrack]) -> tuple[NDArray[np.float32], dict[int, int]]:
         frame_features = np.empty((0, 2), dtype=np.float32)
         idx2idx = {}
 
