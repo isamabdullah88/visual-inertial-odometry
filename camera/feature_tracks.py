@@ -7,21 +7,19 @@ from .triangulation import Triangulation
 from .constants import CAM_STATE_DIMS, NUM_MAX_FEATURES, RESIDUAL_NORM_THRESHOLD
 from .camera_state import CameraState
 from .feature_track import FeatureTrack, Point
+from .tracking import Tracker
 import logging
 
 class FeatureTracks:
     def __init__(self):
         self.tracked_features: list[FeatureTrack] = [] 
 
-        self._clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-        self._tracker_params = dict(winSize=(21, 21), maxLevel=3, criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 30, 0.01))
-        
+        self.tracker = Tracker(mindist=20, maxfeat_percell=10, border=10)
         self.triangulator = Triangulation()
 
-        self._imgidx = 0
-        self.disp_img = None
-
         self._logger = logging.getLogger(name=__class__.__name__)
+
+        self._imgidx = 0
 
     @property
     def numfeatures(self) -> int:
@@ -32,15 +30,6 @@ class FeatureTracks:
 
     def numactive_features(self) -> int:
         return sum(1 for feature in self.tracked_features if feature.active)
-
-    def lastfeatures(self) -> NDArray[np.float32]:
-        frame_features = np.empty((0, 2), dtype=np.float32)
-
-        for trackfeat in self.tracked_features:
-            if len(trackfeat.points) > 0:
-                if trackfeat.active:
-                    frame_features = np.vstack((frame_features, np.array(trackfeat.points[-1].array.copy(), dtype=np.float32)))
-        return np.expand_dims(frame_features, axis=1)
 
     def remove_features(self, features: list[FeatureTrack]):
         #self._logger.info(f"Removing features after being tracked.")
@@ -66,62 +55,71 @@ class FeatureTracks:
         return featurescam
     
 
-    def init_features(self, imgcurr: NDArray[np.uint8], camid: int, maxcorners: int):
-        mask = np.zeros_like(imgcurr)
-        mask[:] = 255
-        for trackfeat in self.tracked_features:
-            if trackfeat.active:
-                lastpt = trackfeat.get_last_point()
-                x, y = int(lastpt.array[0]), int(lastpt.array[1])
-                cv2.circle(mask, (x, y), radius=20, color=0, thickness=-1)
+    # def init_features(self, imgcurr: NDArray[np.uint8], camid: int, maxcorners: int):
+    #     mask = np.zeros_like(imgcurr)
+    #     mask[:] = 255
+    #     for trackfeat in self.tracked_features:
+    #         if trackfeat.active:
+    #             lastpt = trackfeat.get_last_point()
+    #             x, y = int(lastpt.array[0]), int(lastpt.array[1])
+    #             cv2.circle(mask, (x, y), radius=20, color=0, thickness=-1)
 
-        features = cv2.goodFeaturesToTrack(imgcurr, maxcorners, 0.9, 20, mask=mask)
-        if features is None:
-            #self._logger.warning(f"No new features found for camera {camid}.")
-            return
-        #self._logger.info(f"Initialized features with shape: {features.shape} for camera {camid}.")
-        features = features.reshape(-1, 2)
-        for i in range(features.shape[0]):
-            self.tracked_features.append(FeatureTrack(self.numfeatures + i, Point(camid, features[i])))
-
-        # for i in range(features.shape[0]):
-        #     cv2.circle(self.disp_img, features[i, :].astype(int), radius=3, color=(0, 255, 0), thickness=-1)
-        # cv2.imwrite(f"images/{self._imgidx:04d}.png", self.disp_img)
-        # self._imgidx += 1
+    #     features = cv2.goodFeaturesToTrack(imgcurr, maxcorners, 0.9, 20, mask=mask)
+    #     if features is None:
+    #         #self._logger.warning(f"No new features found for camera {camid}.")
+    #         return
+    #     #self._logger.info(f"Initialized features with shape: {features.shape} for camera {camid}.")
+    #     features = features.reshape(-1, 2)
+    #     for i in range(features.shape[0]):
+    #         self.tracked_features.append(FeatureTrack(self.numfeatures + i, Point(camid, features[i])))
 
 
-    def track(self, camid: int, imgprev: NDArray[np.uint8] | None, imgcurr: NDArray[np.uint8]):
-        self.disp_img = cv2.cvtColor(imgcurr.copy(), cv2.COLOR_GRAY2BGR)
 
-        if imgprev is not None:
-            imgprev = np.array(self._clahe.apply(imgprev), dtype=np.uint8)
+    def track(self, camidprev: int, camidcurr: int, imgprev: NDArray[np.uint8] | None, imgcurr: NDArray[np.uint8]):
+        # self.disp_img = cv2.cvtColor(imgcurr.copy(), cv2.COLOR_GRAY2BGR)
+        self.dispimg = imgcurr.copy()
 
-        imgcurr = np.array(self._clahe.apply(imgcurr), dtype=np.uint8)
+        # if imgprev is not None:
+        #     imgprev = np.array(self._clahe.apply(imgprev), dtype=np.uint8)
 
-        if imgprev is None or self.numactive_features() == 0:
-            #self._logger.info(f"Initializing features for camera {camid}.")
-            self.init_features(imgcurr, camid, NUM_MAX_FEATURES)
-            return
+        # imgcurr = np.array(self._clahe.apply(imgcurr), dtype=np.uint8)
 
-        frame_features = self.lastfeatures()
-        
-        pts, status, err = cv2.calcOpticalFlowPyrLK(imgprev, imgcurr, frame_features, None, **self._tracker_params)
-        
-        for i in range(pts.shape[0]):
-            if status[i] == 1:
-                self.tracked_features[i].add_point(Point(camid, np.squeeze(pts[i, :])))
-                cv2.circle(self.disp_img, np.squeeze(pts[i, :]).astype(int), radius=3, color=(0, 0, 255), thickness=-1)
-            else:
-                self.tracked_features[i].deactivate()
-                #self._logger.info(f"Feature {i} lost, removing from tracked features.")
+        # if imgprev is None or self.numactive_features() == 0:
+        #     self._logger.info(f"Initializing features for current camera {camidcurr}.")
+        #     features_init = self.tracker.initialize(imgcurr, self.tracked_features)
 
-        # if self.numactive_features() < NUM_ACTIVE_FEATURES_THRESHOLD:
-        #     #self._logger.warning(f"Active features below threshold ({self.numactive_features()} < {NUM_ACTIVE_FEATURES_THRESHOLD}), adding new features.")
+        features_prev = self.tracker.lastfeatures(self.tracked_features, camidprev)
+        self._logger.info(f"Tracking features from camera {camidprev} to camera {camidcurr}. Number of features to track: {features_prev.shape[0]}.")
 
-        self.init_features(imgcurr, camid, NUM_MAX_FEATURES//2)
+        if imgprev is not None and features_prev.shape[0] > 0:
+            features_curr, valid = self.tracker.track(imgprev, imgcurr, self.tracked_features)
+            for i in range(features_curr.shape[0]):
+                if valid[i]:
+                    self.tracked_features[i].add_point(Point(camidcurr, np.squeeze(features_curr[i, :])))
+                    # cv2.circle(self.disp_img, np.squeeze(features_curr[i, :]).astype(int), radius=3, color=(0, 0, 255), thickness=-1)
+                else:
+                    self.tracked_features[i].deactivate()
+                    # self._logger.info(f"Feature {i} lost, removing from tracked features.")
 
-        cv2.imshow("Feature Tracking", self.disp_img)
-        cv2.waitKey(0)
+        features_curr = self.tracker.lastfeatures(self.tracked_features, camidcurr)
+        self._logger.info(f"Current features in camera {camidcurr}: {features_curr.shape[0]}.")
+
+        features_init = self.tracker.initialize(imgcurr, features_curr)
+        for j in range(features_init.shape[0]):
+            self.tracked_features.append(FeatureTrack(self.numfeatures + j, Point(camidcurr, features_init[j, :].reshape(2))))
+
+        # for feature in self.tracked_features:
+        #     if len(feature.points) < 5:
+        #         continue
+        #     for point in feature.points:
+        #             cv2.circle(self.dispimg, point.array.astype(int), radius=2, color=(0, 255, 0), thickness=1)
+        #     lpoint = feature.get_last_point()
+        #     cv2.circle(self.dispimg, lpoint.array.astype(int), radius=3, color=(0, 0, 255), thickness=2)
+
+        # cv2.imshow("Feature Tracking", self.dispimg)
+        # cv2.waitKey(0)
+        cv2.imwrite(f"./images/{self._imgidx:04d}.png", self.dispimg)
+        self._imgidx += 1
 
     
     def residualize(self, features: list[FeatureTrack], camstates: list[CameraState], P: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
