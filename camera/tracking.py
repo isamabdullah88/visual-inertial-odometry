@@ -34,12 +34,17 @@ class Tracker:
             col = x // colsize
 
             featcell_count[row, col] += 1
+        self._logger.info(f"Feature cell counts:\n{featcell_count}")
 
         prefeatures = []
         for row in range(0, height, rowsize):
             for col in range(0, width, colsize):
-                self._logger.info(f"rowidx: {row//rowsize}, colidx: {col//colsize}")
+                # self._logger.info(f"rowidx: {row//rowsize}, colidx: {col//colsize}")
                 maxcorners = maxfeat_percell - featcell_count[row//rowsize, col//colsize]
+
+                if maxcorners <= 0:
+                    continue
+
                 maskpatch = mask[row:row+rowsize, col:col+colsize]
                 imgpatch = img[row:row+rowsize, col:col+colsize]
                 corners = cv2.goodFeaturesToTrack(imgpatch, maxcorners, 0.01, mindist, mask=maskpatch, useHarrisDetector=False)
@@ -66,12 +71,8 @@ class Tracker:
 
         height, width = imgcurr.shape[:2]
 
-        # _, prevpyr = cv2.buildOpticalFlowPyramid(imgprev, winSize=(21, 21), maxLevel=3)
-        # _, currpyr = cv2.buildOpticalFlowPyramid(imgcurr, winSize=(21, 21), maxLevel=3)
-
         p0 = np.array([feature.get_last_point().array for feature in features], dtype=np.float32).reshape(-1, 1, 2)
-        self._logger.info(f"p0 shape: {p0.shape}")
-        # self._logger.info(f"Prevpyr shape: {prevpyr[0].shape}, Currpyr shape: {currpyr[0].shape}")
+        
         criteria = (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 30, 0.01)
 
         p1, stfwd, errfwd = cv2.calcOpticalFlowPyrLK(imgprev, imgcurr, p0, None, winSize=winsize, maxLevel=maxlevel,
@@ -129,13 +130,11 @@ if __name__ == '__main__':
         if feature_tracks:
             features, valid = tracker.track(imgprev.copy(), imgcurr.copy(), feature_tracks)
 
-            logger.info(f"Valid features: {valid.shape}")
             for j in range(features.shape[0]):
                 if valid[j]:
-                    x, y = int(features[j, 0]), int(features[j, 1])
-                    cv2.circle(dispimg, (x, y), radius=2, color=(0, 255, 0), thickness=-1)
-            cv2.imshow("Tracked Features", dispimg)
-            cv2.waitKey(0)
+                    feature_tracks[j].add_point(Point(i, features[j, :].reshape(2)))
+                else:
+                    feature_tracks[j].deactivate()
 
         features, featuressub = tracker.initialize(imgcurr, feature_tracks, mindist=20, maxfeat_percell=50)
 
@@ -145,13 +144,13 @@ if __name__ == '__main__':
         logger.info(f"Features initialized: {featuressub.shape}")
 
         dispimg = cv2.cvtColor(imgcurr.copy(), cv2.COLOR_GRAY2BGR)
-        for j in range(features.shape[0]):
-            x, y = int(features[j, 0, 0]), int(features[j, 0, 1])
-            cv2.circle(dispimg, (x, y), radius=2, color=(0, 255, 0), thickness=-1)
 
-        for j in range(featuressub.shape[0]):
-            xsub, ysub = int(featuressub[j, 0]), int(featuressub[j, 1])
-            cv2.circle(dispimg, (xsub, ysub), radius=2, color=(0, 0, 255), thickness=-1)
+        for feature in feature_tracks:
+            for point in feature.points:
+                cv2.circle(dispimg, point.array.astype(int), radius=1, color=(0, 255, 0), thickness=-1)
+            lastpt = feature.get_last_point()
+            cv2.circle(dispimg, lastpt.array.astype(int), radius=3, color=(0, 0, 255), thickness=-1)
+        
 
         cv2.imshow("Initialized Features", dispimg)
         cv2.waitKey(0)
