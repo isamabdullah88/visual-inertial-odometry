@@ -17,20 +17,17 @@ class Optimizer:
     def least_squares2(self, point0: Point, pointm: Point, camstate0: CameraState, camstatem: CameraState) -> NDArray[np.float64]:
         u0, v0 = point0.undistort().pixel2normalized()
         um, vm = pointm.undistort().pixel2normalized()
-        #self._logger.debug(f"Computing least squares estimate of inverse depth for points: ({point0.array[0]}, {point0.array[1]}) and ({pointm.array[0]}, {pointm.array[1]}).")
+
         G_pos_C0 = camstate0.position.array
         G_pos_Cm = camstatem.position.array
         C0_G_R = camstate0.quaternion.rotationmat()
         Cm_G_R = camstatem.quaternion.rotationmat()
-        # u0, v0 = point0.pixel2normalized()
-        # um, vm = pointm.pixel2normalized()
 
         d0 = (C0_G_R.T @ np.array([u0, v0, 1.0])).reshape(3, 1)
         d1 = (Cm_G_R.T @ np.array([um, vm, 1.0])).reshape(3, 1)
 
         A = np.hstack((d0, -d1))
         b = G_pos_Cm - G_pos_C0
-        # self._logger.debug(f"Shapes: A: {A.shape}, b: {b.shape}, d0: {d0.shape}, d1: {d1.shape}")
 
         Z = np.linalg.solve(A.T @ A, A.T @ b)
 
@@ -38,10 +35,6 @@ class Optimizer:
         G_posfm = G_pos_Cm.reshape(3, 1) + Z[1] * d1
 
         G_posf = ((G_posf0 + G_posfm) / 2.0).reshape(-1)
-        # self._logger.info(f"Shapes: G_posf0: {G_posf0.shape}, G_posfm: {G_posfm.shape}, G_posf: {G_posf.shape}, Z: {Z.shape}, A: {A.shape}, b: {b.shape}")
-
-        self._logger.debug(f"Least squares ray-intersection estimate: {G_posf[0]:.03f}, {G_posf[1]:.03f}, {G_posf[2]:.03f}.")
-        self._logger.debug(f"Normalized points: ({u0:.03f}, {v0:.03f}) and ({um:.03f}, {vm:.03f}).")
         
         return G_posf
 
