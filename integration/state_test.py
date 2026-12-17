@@ -103,8 +103,7 @@ for i in range(N_STEPS):
 
     gtdata = dataset.gtreadings()
     gt_positions.append(gtdata["position"].copy())
-    # Mourikis ordering: [q(0:3), bg(3:6), v(6:9), ba(9:12), p(12:15)]
-    # poscov = state.P[18:21, 18:21].copy()
+    
     poscov = state.P[12:15, 12:15].copy()
     logger.info(f"Position Covariance -> {poscov.shape}")
     logger.info(f"Cov shape: {state.P.shape}")
