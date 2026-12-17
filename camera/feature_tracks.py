@@ -112,20 +112,20 @@ class FeatureTracks:
             self.tracked_features.append(FeatureTrack(self._trackid, Point(camid, features_init[j, :].reshape(2))))
             self._trackid += 1
 
-        for feature in self.tracked_features:
-            if not feature.active:
-                continue
+        # for feature in self.tracked_features:
+        #     if not feature.active:
+        #         continue
 
-            if len(feature.points) < 3:
-                continue
+        #     if len(feature.points) < 3:
+        #         continue
             
-            for point in feature.points:
-                    cv2.circle(self.dispimg, point.array.astype(int), radius=2, color=(0, 255, 0), thickness=1)
-            lpoint = feature.get_last_point()
-            cv2.circle(self.dispimg, lpoint.array.astype(int), radius=3, color=(0, 0, 255), thickness=2)
+        #     for point in feature.points:
+        #             cv2.circle(self.dispimg, point.array.astype(int), radius=2, color=(0, 255, 0), thickness=1)
+        #     lpoint = feature.get_last_point()
+        #     cv2.circle(self.dispimg, lpoint.array.astype(int), radius=3, color=(0, 0, 255), thickness=2)
 
-        cv2.imshow("Feature Tracking", self.dispimg)
-        cv2.waitKey(0)
+        # cv2.imshow("Feature Tracking", self.dispimg)
+        # cv2.waitKey(0)
         # cv2.imwrite(f"./images/{self._imgidx:04d}.png", self.dispimg)
         # self._imgidx += 1
 
