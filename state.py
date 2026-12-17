@@ -107,11 +107,9 @@ class State:
             
             deltax = self.update_covariance(r0, H0)
 
-            self._logger.debug(f"Correcting state with deltax: {deltax}")
-
             self.correct(deltax)
-        else:
-            self._logger.warning("No valid features to update. Skipping update.")
+
+            self._logger.info(f"State and Covariance updated")
 
         if marginalize:
             self.camera_states.delete_oldest_state()
