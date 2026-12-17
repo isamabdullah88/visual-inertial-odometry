@@ -1,4 +1,3 @@
-from camera.point import Point
 from imu import Quaternion
 import numpy as np
 from numpy.typing import NDArray
@@ -6,10 +5,9 @@ from numpy.typing import NDArray
 from simulator.house import solid_house
 
 from .groundtruth import GroundTruth
-from .imu_sim import IMUModel
-from .camera_sim import CameraModel
-from .tracking_sim import TrackingSim
-from sensors import CameraSensor, IMUSensor
+from .imu_model import IMUModel
+from .camera_model import CameraModel
+from sensors import CameraSensor
 
 import rerun as rr
 
@@ -40,8 +38,6 @@ class Simulator:
         self.imu = IMUModel(hertz=imu_rate, noiseomega=self.imu_noiseomega, noiseacc=self.imu_noiseacc)
         K = CameraSensor().getintrinsics()
         self.camera = CameraModel(fu=K[0, 0], fv=K[1, 1], cu=K[0, 2], cv=K[1, 2], width=CameraSensor().WIDTH_PX, height=CameraSensor().HEIGHT_PX)
-        self.tracking = TrackingSim()
-        self.landmarks3D = self.tracking.landmarks3D
         self.pixnoise = 0.0
 
     def imu_dt(self):
@@ -50,16 +46,13 @@ class Simulator:
     def gt_dt(self):
         return 1.0 / self.gt_rate
 
-    def image(self, gtpos: NDArray[np.float64], gtquat: Quaternion) -> tuple[Quaternion, NDArray[np.uint8]]:
+    def image(self, gtpos: NDArray[np.float64], gtquat: Quaternion) -> NDArray[np.uint8]:
         quat = (self.IMU2CAM_quat * gtquat) # In JPL convention, quaternion composition right to left
         C_G_R = quat.rotationmat()
-        # G_pos_C = np.zeros(3)
         
-        # img, features = self.camera.project2img(self.landmarks3D, gtpos, C_G_R, self.pixnoise)
         img = self.camera.project2img(C_G_R, gtpos, self.camera.width, self.camera.height, self.house3D["panels"], noise_std=self.pixnoise)
         
-        # return quat, img, features
-        return quat, img
+        return img
 
     def generate(self, sequence: str, tangle: float, radius: float = 5.0) -> tuple[tuple[list[np.ndarray], list[Quaternion]], tuple[list[np.ndarray], list[np.ndarray]]]:
         gtdata = self.gt.generate_gt(sequence, self.ttime, tangle,radius)
