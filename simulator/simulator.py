@@ -77,7 +77,3 @@ if __name__ == "__main__":
         rr.set_time("time", timestamp=i*0.1)
         rr.log("ground_truth/poses", rr.Transform3D(translation=gtposs[i], mat3x3=gtquats[i].rotationmat()), 
                rr.TransformAxes3D(axis_length=0.35))
-
-        # rr.log("")
-
-    
