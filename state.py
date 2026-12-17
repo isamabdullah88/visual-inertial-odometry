@@ -23,8 +23,6 @@ class State:
     def PCamera(self) -> NDArray[np.float64]:
         return self.camera_states.P
 
-    # def propagate_IMUxCamera(self, dt: float, angvel: AngularVelocity, acc: LinearAcceleration):
-
 
     def propagate(self, dt: float, angvel:AngularVelocity, acc:LinearAcceleration):
         self.imu_state.propagateIMU(dt, angvel, acc)
@@ -64,14 +62,8 @@ class State:
         A = np.zeros((M + self.camera_states.STATE_DIM, M))
         A[0:M, 0:M] = I
         A[M:M + self.camera_states.STATE_DIM, :] = J
-        # self.P[0:15, 0:15] = self.imu_state.getIMUcovariance()
         self.P = A @ self.P @ A.T
 
-        # self.P = (self.P + self.P.T) / 2  # enforce symmetry
-
-        # self.camera_states.add_covariance(self.P[self.imu_state.STATE_DIM:, self.imu_state.STATE_DIM:])
-
-        #self._logger.info(f"A shape: {A.shape}, P shape: {self.P.shape}")
         #self._logger.info(f"Augmented state with new camera state. Total camera states: {self.camera_states.numstates}.")
 
     
@@ -81,14 +73,10 @@ class State:
         R0 = sigman * np.eye(H0.shape[0])
 
         S = H0 @ self.P @ H0.T + R0
-        # self._logger.info(f"S values: {S}")
 
         K = self.P @ H0.T @ np.linalg.inv(S)
-        # self._logger.info(f"K values: {K}")
 
         deltax = K @ r0
-        #self._logger.info(f"Correction delta in state: ({deltax[0]:.06f}, {deltax[1]:.06f}, {deltax[2]:.06f})")
-        # self._logger.info(f"Correction delta in state: {deltax}")
 
         M = (np.eye(self.P.shape[0]) - K @ H0)
         self.P = M @ self.P @ M.T + K @ R0 @ K.T
@@ -97,7 +85,6 @@ class State:
         self.P = (self.P + self.P.T) / 2
 
         self.imu_state.updateIMUcovariance(self.P)
-        #self._logger.info(f"Measurment residual and jacobians completed")
 
         return deltax
     
