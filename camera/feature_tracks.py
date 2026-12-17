@@ -53,7 +53,6 @@ class FeatureTracks:
 
     def track(self, camid: int, imgprev: NDArray[np.uint8] | None, imgcurr: NDArray[np.uint8]):
         features_prev, idx2idx = self.tracker.lastfeatures(self.tracked_features)
-        self._logger.info(f"Tracking features to camera {camid}. Number of features to track: {features_prev.shape[0]}.")
 
         if imgprev is not None and features_prev.shape[0] > 0:
             features_curr, valid = self.tracker.track(imgprev, imgcurr, features_prev)
@@ -73,8 +72,6 @@ class FeatureTracks:
         H0 = []
 
         for feature in features:
-
-            self._logger.debug(f"Processing feature track {feature.featid}")
             # Make sure the feature has enough points for triangulation
             if not feature.minpoints():
                 self._logger.warning(f"Feature track {feature.featid} does not have enough points for triangulation. Required: {3}, Found: {feature.numpoints}.")
@@ -82,7 +79,7 @@ class FeatureTracks:
 
             # Camera baseline gate
             if not feature.camera_baseline(camstates):
-                # self._logger.warning(f"Feature track {feature.featid} does not have sufficient camera baseline for triangulation.")
+                self._logger.warning(f"Feature track {feature.featid} does not have sufficient camera baseline for triangulation.")
                 continue
 
             # Rotation-compensated parallax gate
