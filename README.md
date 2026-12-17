@@ -4,6 +4,10 @@ A from-scratch Python implementation of the **Multi-State Constraint Kalman Filt
 
 ---
 
+<img width="900" height="565" alt="demo" src="https://github.com/user-attachments/assets/c1542a4d-1270-4a4b-ab8e-d1057d8da655" />
+
+---
+
 ## Highlights
 * **Modular Object-Oriented Architecture:** Architected with a focus on modular, clean and expandable code design making it straightforward for further development and feature expansions.
 * **Extended Kalman Filter Dynamics (EKF):** Maintains a 15-DOF active IMU state (orientation, gyroscope bias, velocity, accelerometer bias, and position) alongside a sliding window of $N$ cloned camera poses, resulting in a total error-state dimension of $15 + 6N$.
