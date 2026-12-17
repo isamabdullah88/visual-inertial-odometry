@@ -30,9 +30,6 @@ def main():
 
         tracker.track(imgprev, imgcurr)
 
-        # p0 = features[f"frame_{i-1}"]
-        # p1 = features[f"frame_{i}"]
-        # print('p0: ', p0.shape)
         logger.info(f"Active features: {tracker.numactive_features()}")
         logger.info(f"Total features: {tracker.numfeatures}")
         dispimg = cv2.cvtColor(imgcurr.copy(), cv2.COLOR_GRAY2BGR)
