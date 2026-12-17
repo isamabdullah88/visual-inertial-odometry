@@ -34,7 +34,7 @@ def run(RR_LOGING):
 
 
     dtcam = IMUSensor.RATE / CameraSensor.RATE
-    simulator = Simulator(ttime=80, imu_rate=IMUSensor.RATE, gt_rate=IMUSensor.RATE, imu_noiseomega=IMUSensor.NOISE_OMEGA, imu_noiseacc=IMUSensor.NOISE_ACC,
+    simulator = Simulator(ttime=60, imu_rate=IMUSensor.RATE, gt_rate=IMUSensor.RATE, imu_noiseomega=IMUSensor.NOISE_OMEGA, imu_noiseacc=IMUSensor.NOISE_ACC,
                           imu_biasomega=IMUSensor.BIAS_OMEGA, imu_biasacc=IMUSensor.BIAS_ACC, pixnoise=CameraSensor.NOISE_STD)
     
     gtdata, imudata = simulator.generate("circle", np.pi, radius=5.0)
