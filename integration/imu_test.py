@@ -56,24 +56,6 @@ def imu_test(N_STEPS: int):
         covariance,
     )
 
-    # acc0 = imudata.iloc[imu_start_idx, 4:7].to_numpy(dtype=np.float64)
-    # a_body = acc0 - imuState.accbias.array
-    # g_G = np.array([0.0, 0.0, -9.81])
-
-    # print("Using C.T @ a_body + g_G:", imuState.quaternion.rotationmat().T @ a_body + g_G)  # Should be ~ [0, 0, 0]
-    # print("Using C   @ a_body + g_G:", imuState.quaternion.rotationmat()   @ a_body + g_G)  # Will show ~5-7 m/s^2 error!
-    # exit()
-
-    # Helper to read underlying 15x15 numpy array from CovarianceMatrix regardless of field name
-    # def get_cov_matrix(cov_obj: CovarianceMatrix) -> np.ndarray:
-    #     for attr in ("array", "matrix", "P", "cov", "data"):
-    #         if hasattr(cov_obj, attr):
-    #             return getattr(cov_obj, attr)
-    #     raise AttributeError("Could not find underlying NumPy array attribute on CovarianceMatrix.")
-
-
-    # 3. Propagate IMU state & covariance and log trajectory
-    # N_STEPS = 400  # 2.0 seconds at 200 Hz
     times_sec = []
     est_positions = []
     gt_positions = []

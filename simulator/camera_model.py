@@ -21,35 +21,6 @@ class CameraModel:
 
         self._logger = logging.getLogger(name=__class__.__name__)
 
-    # def project2img(self, G_posfs: list[NDArray[np.float64]], G_pos_C: NDArray[np.float64], C_G_R: NDArray[np.float64],
-    #                 pixnoise: float = 0.0) -> tuple[NDArray[np.uint8], list[tuple[int, Point]]]:
-
-    #     features = []
-    #     img = np.zeros((int(self.height), int(self.width), 3), np.uint8)
-
-    #     for i, G_posf in enumerate(G_posfs):
-    #         C_posf = C_G_R @ (G_posf - G_pos_C)
-
-    #         X, Y, Z = C_posf[0], C_posf[1], C_posf[2]
-
-    #         if Z <= 0.02 or Z > 5.0:
-    #             continue
-
-    #         u = self.fu * X/Z + self.cu
-    #         v = self.fv * Y/Z + self.cv
-
-    #         if (0 < u < self.width) and (0 < v < self.height):
-    #             features.append((i, Point(self.id, np.array([u, v], np.float64))))
-    #             cv2.circle(img, (math.floor(u), math.floor(v)), 2, (0, 255, 0), -1)
-    #             # img[v-2:v+2, u-2:u+2] = 255
-    #             # #self._logger.debug(f"Projecting 3D point {G_posf} to pixel coordinates (u={u}, v={v})")
-    #             # self._logger.warning(f"Projected 3D point {G_posf} to pixel coordinates (u={u}, v={v})")
-
-    #     self.id += 1
-    #     #self._logger.info(f"Projected {len(features)} features onto the image plane.")
-    #     return img, features
-
-
     def _clip_poly_near(self, poly_C: np.ndarray, z_near: float) -> np.ndarray:
         """Clips a 3D convex polygon against the camera near plane z >= z_near."""
         if np.all(poly_C[:, 2] >= z_near):
@@ -72,7 +43,7 @@ class CameraModel:
         return np.asarray(out, dtype=np.float64) if len(out) >= 3 else np.empty((0, 3))
 
 
-    def project2img(self, R_CG, p_C_G, width, height, house_panels, noise_std=1.5, ssaa=2, z_near=0.1):
+    def project2img(self, R_CG, p_C_G, width, height, house_panels, noise_std=1.5, ssaa=2, z_near=0.1) -> NDArray[np.uint8]:
         """
         Renders a geometrically consistent, occlusion-exact 2D BGR frame using a
         perspective-correct 1/Z buffer, near-plane clipping, and SSAA for stable KLT.

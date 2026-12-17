@@ -36,7 +36,6 @@ class Velocity:
 
 
     def propagate(self, dt: float, quaternion: Quaternion, acc: Acceleration):
-        # acc = Acceleration(linacc.array)
         self.array = self.array + acc.acc_G(quaternion) * dt
 
     def correct(self, deltax: NDArray[np.float64]):

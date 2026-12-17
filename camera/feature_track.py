@@ -30,7 +30,6 @@ class FeatureTrack:
 
     def get_point(self, idx: int) -> Point:
         if idx < 0 or idx >= len(self.points):
-            #self._logger.warning(f"Index {idx} out of range for feature track {self.featid}. Returning last point.")
             return self.points[-1]
         return self.points[idx]
 
@@ -77,10 +76,8 @@ class FeatureTrack:
         if max_baseline >= BASELINE_THRESHOLD:
             self.camid_first = camid_first
             self.camid_last = camid_last
-            #self._logger.info(f"Feature track {self.featid} has sufficient baseline ({max_baseline:.4f} m) between camera states {camid_first} and {camid_last}.")
             return True
         else:
-            self._logger.warning(f"Feature track {self.featid} has insufficient baseline ({max_baseline:.4f} m). Minimum required is {BASELINE_THRESHOLD:.4f} m.")
             return False
 
 
@@ -99,11 +96,9 @@ class FeatureTrack:
 
         # Compute the Mahalanobis distance
         mhdistance = rn.T @ np.linalg.inv(S) @ rn
-        self._logger.debug(f"Mahalanobis distance for feature track {self.featid}: {mhdistance:.4f}")
 
         # Determine the threshold based on the chi-squared distribution
         threshold = chi2.ppf(confidence, df=rn.shape[0])
-        self._logger.debug(f"Mahalanobis gating threshold for feature track {self.featid} at {confidence*100:.1f}% confidence: {threshold:.4f}")
 
         if mhdistance < threshold:
             return True

@@ -85,9 +85,6 @@ class Quaternion:
         return (2*self.w**2 - 1)*np.eye(3) -2*self.w*self.skew() + 2*np.outer(self.qv, self.qv)
 
     def propagate(self, dt: float, omega: Omega):
-        # transmat = np.cos(omega.norm * dt / 2)*np.eye(4) + np.sin(omega.norm * dt / 2) / omega.norm * omega.OHM()
-        # self.array = (transmat @ self.array)
-        # self.normalize()
         delquat = np.zeros(4)
         onorm = omega.norm
 
@@ -108,8 +105,7 @@ class Quaternion:
         if deltax.shape[0] != 3:
             self._logger.error(f"Invalid deltax shape for quaternion correction: {deltax.shape}. Expected shape (3,).")
             raise ValueError("deltax must be a 3-element array")
-        # self._logger.debug(f"Correcting quaternion with deltax: {deltax}")
-        # deltaquat = 1/(1 + 1/4 * np.dot(deltax, deltax)) * np.array([deltax[0], deltax[1], deltax[2], 1.0])
+        
         deltaquat = 0.5 * np.array([deltax[0], deltax[1], deltax[2], 2.0])
         self.array = (Quaternion(deltaquat) * self).array
         self.normalize()

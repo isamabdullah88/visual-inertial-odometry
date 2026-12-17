@@ -64,16 +64,6 @@ position3d = np.array([1.0, 0.5, 2.0])  # A point in front of the cameras
 
 camera = CameraModel(fu=500, fv=500, cu=320, cv=240)
 
-# G_pos_C = camstates[0].position.array
-# C_G_R = camstates[0].quaternion.rotationmat()
-
-# z0 = camera_projection(position3d, camera_intrinsics, G_pos_C, C_G_R)
-# logger.debug(f"Camera 0 projected point: {z0}")
-
-# znorm0 = pix2normalized(z0, camera_intrinsics)
-# feature_track = FeatureTrack(1, Point(camid=0, array=znorm0))
-
-# pixel_obs = [znorm0.copy()]
 feature_track = None
 normpixel_measurements = []
 for i in range(len(camstates)):
@@ -96,10 +86,6 @@ for i in range(len(camstates)):
 
 
 optimizer = Optimizer(NUM_ITERATIONS=10)
-
-# C2_C0_R = camstates[2].quaternion.rotationmat()
-# C2_pos_C0 = camstates[2].quaternion.rotationmat() @ (camstates[0].position.array - camstates[2].position.array)
-# rho = optimizer.least_squares2(feature_track.points[0], feature_track.points[2], C2_C0_R, C2_pos_C0)
 
 C0_posf = optimizer.gauss_newton(feature_track, camstates)
 

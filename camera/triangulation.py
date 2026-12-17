@@ -16,13 +16,11 @@ class Triangulation:
 
     def parallax_gate(self, feature_track: FeatureTrack, camstates: list[CameraState]) -> bool:
         # Check if the atleast two features in the feature track have sufficient ROTATION-compensated parallax for triangulation.
-        # point0 = feature_track.get_point(0).undistort().pixel2normalized()
-        point0 = feature_track.get_point(0).pixel2normalized()
+        point0 = feature_track.get_point(0).undistort().pixel2normalized()
         cam0 = id2state(feature_track.get_point(0).camid, camstates)
         G_C0_R = cam0.quaternion.rotationmat()
         for i in range(1, feature_track.numpoints):
-            # pointi = feature_track.get_point(i).undistort().pixel2normalized()
-            pointi = feature_track.get_point(i).pixel2normalized()
+            pointi = feature_track.get_point(i).undistort().pixel2normalized()
             cami = id2state(feature_track.get_point(i).camid, camstates)
 
             Ci_C0_R = cami.quaternion.rotationmat() @ G_C0_R.T
@@ -31,10 +29,8 @@ class Triangulation:
 
             parallax = np.linalg.norm(pointi - zi_rot[0:2])
             if parallax > PARALLAX_THRESHOLD:
-                #self._logger.info(f"Feature track {feature_track.featid} has sufficient parallax ({parallax}) for triangulation.")
                 return True
 
-        #self._logger.warning(f"Feature track {feature_track.featid} does not have sufficient parallax for triangulation.")
         return False
 
 
@@ -54,12 +50,7 @@ class Triangulation:
         # Triangulates a feature track using the camera states it is observed in and returns the residuals and Jacobians for the update step.
         # camstates: All camera states available in the MSCKF state.
 
-
-        self._logger.info(f"All available features points: {[point.camid for point in feature_track.points]}")
-        self._logger.info(f"All avaialble camera states: {[camstate.id for camstate in camstates]}")
-
         zonedcamstates = self.get_zoned_camstates(feature_track, camstates)
-        #self._logger.info(f"Triangulating feature track {feature_track.featid} with {feature_track.numpoints} points across {len(camstates_zoned)} observed camera states.")
 
         optimizer = Optimizer(num_iterations=MAX_OPTIMIZER_ITERATIONS, rmse_norm_conv_threshold=RMSE_NORM_CONV_TRESHOLD)
 
@@ -69,9 +60,6 @@ class Triangulation:
             self._logger.warning(f"Gauss-Newton optimization failed for feature track {feature_track.featid}. Discarding feature.")
             return np.array([]), np.array([])
         G_posf = camstates[0].quaternion.rotationmat().T @ C0_posf + camstates[0].position.array
-
-        #self._logger.info(f"Triangulated feature {feature_track.featid} at global position: {G_posf}")
-        #self._logger.info(f"Running residual and Jacobian computation for feature {feature_track.featid}.")
 
         N = len(camstates)
         r_j = np.zeros((2*feature_track.numpoints,), np.float64)
@@ -94,7 +82,6 @@ class Triangulation:
             pointi = feature_track.camid2point(camstate.id)
 
             if pointi is None:
-                # self._logger.warning(f"Feature track {feature_track.featid} does not have a point for camera {camstate.id}. Skipping this camera state.")
                 continue
 
             zi = pointi.undistort().pixel2normalized()

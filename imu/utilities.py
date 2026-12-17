@@ -18,7 +18,6 @@ def euler2quat(euler: EulerAngles) -> Quaternion:
     z = -(cr * cp * sy - sr * sp * cy)
 
     quat = Quaternion(np.array([x, y, z, w]))
-    # quat.normalize()
     return quat
 
 

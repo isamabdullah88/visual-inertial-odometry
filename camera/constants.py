@@ -8,7 +8,6 @@ tracking_config = config["Tracking"]
 CAM_STATE_DIMS: int = 6
 NUM_ACTIVE_FEATURES_THRESHOLD = tracking_config["max_features"] * 0.8
 NUM_RUNNING_CAMERA_STATES = tracking_config["max_running_camera_states"]
-# PIXEL_NOISE_STD = tracking_config["pixel_noise_std"]
 
 
 # Triangulation params
