@@ -95,8 +95,6 @@ class Tracker:
         shift = np.linalg.norm(corners[:, 0, :] - corners[:, 0, :], axis=1)
         valid = shift < 2.0
 
-        self._logger.info(f"Initialized {corners.shape[0]} corners, {np.sum(valid)} are valid after subpixel refinement.")
-
         return corners[valid, 0, :]
 
 
