@@ -30,7 +30,6 @@ class FeatureTrack:
 
     def get_point(self, idx: int) -> Point:
         if idx < 0 or idx >= len(self.points):
-            #self._logger.warning(f"Index {idx} out of range for feature track {self.featid}. Returning last point.")
             return self.points[-1]
         return self.points[idx]
 
