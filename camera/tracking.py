@@ -61,7 +61,6 @@ class Tracker:
             col = x // colsize
 
             self.featcell_count[row, col] += 1
-        # self._logger.info(f"Feature cell counts:\n{self.featcell_count}")
         return mask
 
     def initialize(self, img: NDArray[np.uint8], features: NDArray[np.float32]) -> NDArray[np.float32]:
@@ -79,34 +78,17 @@ class Tracker:
         self.featcell_count = np.zeros((self.rows+1, self.cols+1), dtype=int)
         mask = self.prepmask(features, width, height, rowsize, colsize)
 
-        prefeatures = []
-        # for row in range(0, height, rowsize):
-        #     for col in range(0, width, colsize):
-                # maxcorners = self.maxfeat_percell - self.featcell_count[row//rowsize, col//colsize]
         maxcorners = self.maxfeat_percell - features.shape[0]
-        # self._logger.info(f"Cell ({row//rowsize}, {col//colsize}) has {self.featcell_count[row//rowsize, col//colsize]} features. Max corners to detect: {maxcorners}")
 
         if maxcorners <= 0:
             return np.empty((0, 2), dtype=np.float32)
 
-        # maskpatch = mask[row:row+rowsize, col:col+colsize]
-        # imgpatch = img[row:row+rowsize, col:col+colsize]
-        # corners = cv2.goodFeaturesToTrack(imgpatch, maxcorners, 0.7, self.mindist, mask=maskpatch, useHarrisDetector=False)
         corners = cv2.goodFeaturesToTrack(img, maxcorners, 0.5, self.mindist, mask=mask, useHarrisDetector=False)
-
-        # if (corners is not None) and corners.shape[0] > 0:
-            # corners[:, 0, 1] += row
-            # corners[:, 0, 0] += col
-            # self._logger.info(f"corners shape: {corners.shape}")
-            # prefeatures.append(corners)
 
         if (corners is None) or (corners.shape[0] == 0):
             self._logger.warning(f"No new features found in the image.")
             return np.empty((0, 2), dtype=np.float32)
         
-        # features = np.concatenate(prefeatures)
-        # features = corners.reshape(-1, 2)
-
         criteria = (cv2.TERM_CRITERIA_MAX_ITER + cv2.TERM_CRITERIA_EPS, 30, 0.01)
         cv2.cornerSubPix(img, corners, (5, 5), (-1, -1), criteria)
 
@@ -131,7 +113,6 @@ class Tracker:
 
         height, width = imgcurr.shape[:2]
 
-        # p0 = np.array([feature.get_last_point().array for feature in features], dtype=np.float32).reshape(-1, 1, 2)
         p0 = features.reshape(-1, 1, 2)
 
         self._logger.info(f"Tracking {p0.shape[0]} features from previous image to current image.")
@@ -156,15 +137,6 @@ class Tracker:
             (stfwd.ravel() == 1) & (stback.ravel() == 1)
             & inbounds & (fb_err < fbthresh) & (errfwd.ravel() <= maxerr)
         )
-
-        # Reduce the feature cell counts for features that are no longer valid
-        # for i, feature in enumerate(features):
-        # for j in range(ptscurr.shape[0]):
-        #     if not valid[j]:
-        #         x, y = ptscurr[j, 0], ptscurr[j, 1]
-        #         row = y // (height // self.rows)
-        #         col = x // (width // self.cols)
-        #         self.featcell_count[int(row), int(col)] -= 1
 
         return ptscurr, valid
 
