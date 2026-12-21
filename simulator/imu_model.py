@@ -46,14 +46,16 @@ class IMUModel:
 
     def omega(self, quatprev: Quaternion, quatcurr: Quaternion, dt: float) -> NDArray[np.float64]:
         deltaq = quatcurr * quatprev.inverse()
-        omega = self.quat2omega(deltaq, dt) + self.biasomega.array + self.noiseomega * np.random.randn(3)
+        noise = self.noiseomega * np.random.randn(3) * (1.0/np.sqrt(dt))
+        omega = self.quat2omega(deltaq, dt) + self.biasomega.array + noise
         return omega
 
 
     def acceleration(self, posprev: NDArray[np.float64], poscurr: NDArray[np.float64], posnext: NDArray[np.float64],
                      quaternion: Quaternion, dt: float) -> NDArray[np.float64]:
         aG = (posnext - 2 * poscurr + posprev) * (1 / (dt ** 2))
-        a = quaternion.rotationmat() @ (aG - self.g) + self.biasacc.array + self.noiseacc * np.random.randn(3)
+        noise = self.noiseacc * np.random.randn(3) * (1.0/np.sqrt(dt))
+        a = quaternion.rotationmat() @ (aG - self.g) + self.biasacc.array + noise
         return a
 
 
