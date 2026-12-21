@@ -18,17 +18,22 @@ def create_ellipsoid_surface(center: np.ndarray, cov_3x3: np.ndarray, n_sigma: f
 
 
 def plot_trajectory(
-    times_sec: np.ndarray = None,
-    gt_positions: np.ndarray = None,
-    imu_positions: np.ndarray = None,
-    est_positions: np.ndarray = None,
-    pos_covs: np.ndarray = None,
+    times_sec: list[float] = None,
+    gt_positions: list[np.ndarray] = None,
+    imu_positions: list[np.ndarray] = None,
+    est_positions: list[np.ndarray] = None,
+    pos_covs: list[np.ndarray] = None,
 ):
+    times_sec = np.asarray(times_sec).reshape(-1)
+    gt_positions = np.asarray(gt_positions).reshape(-1, 3)
+    imu_positions = np.asarray(imu_positions).reshape(-1, 3)
+    est_positions = np.asarray(est_positions).reshape(-1, 3)
+    pos_covs = np.asarray(pos_covs).reshape(-1, 3, 3)
     if any(arr is None for arr in (times_sec, gt_positions, imu_positions, est_positions, pos_covs)):
         raise ValueError("All input arrays (times_sec, gt_positions, imu_positions, est_positions, pos_covs) must be provided.")
 
-    if not (len(times_sec) == len(gt_positions) == len(imu_positions) == len(est_positions) == len(pos_covs)):
-        raise ValueError("All input arrays must have the same length.")
+    # if not (len(times_sec) == len(gt_positions) == len(imu_positions) == len(est_positions) == len(pos_covs)):
+    #     raise ValueError("All input arrays must have the same length.")
 
     # --- Figure 1: Full-Screen 3D Trajectory + Filter 3σ Covariance Ellipsoids ---
     fig_3d = go.Figure()
