@@ -7,19 +7,12 @@ from .feature_track import FeatureTrack
 from .point import Point
 
 class Tracker:
-    def __init__(self, gridrows: int = 3, gridcols: int = 3, mindist: int = 10, maxfeat_percell: int = 20, border: int = 10):
-        self.rows = gridrows
-        self.cols = gridcols
+    def __init__(self, mindist: int = 10, maxfeatures: int = 20, border: int = 10):
         self.mindist = mindist
-        self.maxfeat_percell = maxfeat_percell
+        self.maxfeatures = maxfeatures
         self.border = border
 
-        self.featcell_count = np.zeros((self.rows+1, self.cols+1), dtype=int)
-
-
         self._clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-
-        # self._tracker_params = dict(winSize=(21, 21), maxLevel=3, criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 30, 0.01))
 
         self._logger = logging.getLogger(name=__class__.__name__)
 
@@ -46,7 +39,7 @@ class Tracker:
                 feature_tracks[idx].deactivate()
         
 
-    def prepmask(self, features: NDArray[np.float32], width: int, height: int, rowsize: int, colsize: int) -> NDArray[np.uint8]:
+    def prepmask(self, features: NDArray[np.float32], width: int, height: int) -> NDArray[np.uint8]:
         mask = np.zeros((height, width), dtype=np.uint8)
         mask[self.border:height-self.border, self.border:width-self.border] = 255
 
@@ -57,10 +50,6 @@ class Tracker:
             x, y = int(x), int(y)
             cv2.circle(mask, (x, y), radius=self.mindist, color=(0, 0, 0), thickness=-1)
 
-            row = y // rowsize
-            col = x // colsize
-
-            self.featcell_count[row, col] += 1
         return mask
 
     def initialize(self, img: NDArray[np.uint8], features: NDArray[np.float32]) -> NDArray[np.float32]:
@@ -70,15 +59,10 @@ class Tracker:
         img = self._clahe.apply(img)
 
         height, width = img.shape[:2]
-        rows = 3
-        rowsize = height // rows
-        cols = 3
-        colsize = width // cols
+        
+        mask = self.prepmask(features, width, height)
 
-        self.featcell_count = np.zeros((self.rows+1, self.cols+1), dtype=int)
-        mask = self.prepmask(features, width, height, rowsize, colsize)
-
-        maxcorners = self.maxfeat_percell - features.shape[0]
+        maxcorners = self.maxfeatures - features.shape[0]
 
         if maxcorners <= 0:
             return np.empty((0, 2), dtype=np.float32)
@@ -164,7 +148,7 @@ if __name__ == '__main__':
 
     # imglist = metainfo.iloc[:, 1]
 
-    tracker = Tracker(mindist=20, maxfeat_percell=50, border=20)
+    tracker = Tracker(mindist=20, maxfeatures=50, border=20)
     feature_tracks = []
     trackid = 0
 
