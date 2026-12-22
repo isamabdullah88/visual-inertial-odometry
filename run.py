@@ -20,7 +20,7 @@ rr.log("world/", rr.ViewCoordinates.RIGHT_HAND_Z_UP, static=True)
 
 dataset = EuRoCDataset("../Datasets/machine_hall/MH_01_easy")
 dataset.align_imu_cam_gt()
-# dataset.offset_readings(3000)
+# dataset.offset_readings(9000)
 
 gtdata = dataset.gtreadings()
 
@@ -44,7 +44,7 @@ IMUstate = IMUState(
 
 state = State(IMUstate)
 
-N_STEPS = 3000
+N_STEPS = 5000
 times_sec = []
 est_positions = []
 gt_positions = []
@@ -117,9 +117,9 @@ est_positions = np.array(est_positions)
 gt_positions = np.array(gt_positions)
 pos_covs = np.array(pos_covs)
 
-from .imu_test import imu_test
+from integration.imu_test import imu_test
 imu_positions = imu_test(N_STEPS)
-from .state_visualize import plot_trajectory
+from integration.state_visualize import plot_trajectory
 plot_trajectory(times_sec-times_sec[0], gt_positions, imu_positions, est_positions, pos_covs)
 # from .imu_visualize import plot_trajectory
 # plot_trajectory(times_sec, gt_positions, est_positions, pos_covs)
