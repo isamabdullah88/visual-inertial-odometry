@@ -1,3 +1,4 @@
+import cv2
 from numpy.typing import NDArray
 import numpy as np
 
@@ -14,7 +15,7 @@ class FeatureTracks:
         self.tracked_features: list[FeatureTrack] = []
         self._trackid = 0
 
-        self.tracker = Tracker(mindist=20, maxfeat_percell=50, border=10)
+        self.tracker = Tracker(mindist=20, border=10)
         self.triangulator = Triangulation()
 
         self._logger = logging.getLogger(name=__class__.__name__)
@@ -50,12 +51,14 @@ class FeatureTracks:
         return featurescam
 
 
-    def track(self, camid: int, imgprev: NDArray[np.uint8] | None, imgcurr: NDArray[np.uint8]):
-        features_prev, idx2idx = self.tracker.lastfeatures(self.tracked_features)
+    def track(self, camid: int, imgprev: NDArray[np.uint8] | None, imgcurr: NDArray[np.uint8], C2_C1_R: NDArray[np.float64]):
+        dispimg = cv2.cvtColor(imgcurr, cv2.COLOR_GRAY2BGR)
 
-        if imgprev is not None and features_prev.shape[0] > 0:
+        features_prev, idx2idx = self.tracker.lastfeatures(self.tracked_features, False, False)
 
-            features_curr, valid = self.tracker.track(imgprev, imgcurr, features_prev)
+        if imgprev is not None: #and features_prev.shape[0] > 0:
+
+            features_curr, valid, idx2idx = self.tracker.track(imgprev, imgcurr, self.tracked_features, C2_C1_R)
 
             self.tracker.assign_features(features_curr, valid, idx2idx, self.tracked_features, camid)
             features_prev = features_curr
@@ -64,6 +67,20 @@ class FeatureTracks:
         for j in range(features_init.shape[0]):
             self.tracked_features.append(FeatureTrack(self._trackid, Point(camid, features_init[j, :].reshape(2))))
             self._trackid += 1
+
+        for feature in self.tracked_features:
+            if feature.numpoints < 3:
+                continue
+
+            for point in feature.points:
+                x, y = int(point.array[0]), int(point.array[1])
+                cv2.circle(dispimg, (x, y), 1, (0, 255, 0), -1)
+
+            x, y = int(feature.points[-1].array[0]), int(feature.points[-1].array[1])
+            cv2.circle(dispimg, (x, y), 3, (0, 0, 255), -1)
+
+        cv2.imshow("Tracked Features", dispimg)
+        cv2.waitKey(1)
 
     
     def residualize(self, features: list[FeatureTrack], camstates: list[CameraState], P: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
