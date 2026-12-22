@@ -98,6 +98,36 @@ class Tracker:
         return corners[valid, 0, :]
 
 
+    def fwdbkwd_prune(self, imgprev: NDArray[np.uint8], imgcurr: NDArray[np.uint8], winsize=(21, 21),
+                      maxlevel=3, fbthresh=0.1, maxerr=5.0) -> tuple[NDArray[np.float32], NDArray[np.bool_]]:
+        
+        p0 = features.reshape(-1, 1, 2)
+        self._logger.info(f"Tracking {p0.shape[0]} features from previous image to current image.")
+
+        criteria = (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 30, 0.01)
+        
+        p1, stfwd, errfwd = cv2.calcOpticalFlowPyrLK(imgprev, imgcurr, p0, None, winSize=winsize, maxLevel=maxlevel,
+                                                        criteria=criteria)
+
+        p0back, stback, errback = cv2.calcOpticalFlowPyrLK(imgcurr, imgprev, p1, None, winSize=winsize, maxLevel=maxlevel,
+                                                            criteria=criteria)
+
+        ptscurr = p1.reshape(-1, 2)
+        fb_err = np.linalg.norm(p0.reshape(-1, 2) - p0back.reshape(-1, 2), axis=1)
+
+        height, width = imgcurr.shape[:2]
+        inbounds = (
+            (ptscurr[:, 0] >= self.border) & (ptscurr[:, 0] < width-self.border)
+                & (ptscurr[:, 1] >= self.border) & (ptscurr[:, 1] < height-self.border)
+        )
+
+        valid = (
+            (stfwd.ravel() == 1) & (stback.ravel() == 1)
+            & inbounds & (fb_err < fbthresh) & (errfwd.ravel() <= maxerr)
+        )
+
+        return ptscurr, valid
+
     def track(self, imgprev: NDArray[np.uint8], imgcurr: NDArray[np.uint8], features: NDArray[np.float32], winsize=(21, 21),
               maxlevel=3, fbthresh=0.1, maxerr=5.0) -> tuple[NDArray[np.float32], NDArray[np.bool_]]:
 
@@ -109,32 +139,8 @@ class Tracker:
         imgprev = self._clahe.apply(imgprev)
         imgcurr = self._clahe.apply(imgcurr)
 
-        height, width = imgcurr.shape[:2]
+        ptscurr, valid = self.fwdbkwd_prune(imgprev, imgcurr, winsize, maxlevel, fbthresh, maxerr)
 
-        p0 = features.reshape(-1, 1, 2)
-
-        self._logger.info(f"Tracking {p0.shape[0]} features from previous image to current image.")
-        
-        criteria = (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 30, 0.01)
-
-        p1, stfwd, errfwd = cv2.calcOpticalFlowPyrLK(imgprev, imgcurr, p0, None, winSize=winsize, maxLevel=maxlevel,
-                                                     criteria=criteria)
-
-        p0back, stback, errback = cv2.calcOpticalFlowPyrLK(imgcurr, imgprev, p1, None, winSize=winsize, maxLevel=maxlevel,
-                                                           criteria=criteria)
-
-        ptscurr = p1.reshape(-1, 2)
-        fb_err = np.linalg.norm(p0.reshape(-1, 2) - p0back.reshape(-1, 2), axis=1)
-
-        inbounds = (
-            (ptscurr[:, 0] >= self.border) & (ptscurr[:, 0] < width-self.border)
-             & (ptscurr[:, 1] >= self.border) & (ptscurr[:, 1] < height-self.border)
-        )
-
-        valid = (
-            (stfwd.ravel() == 1) & (stback.ravel() == 1)
-            & inbounds & (fb_err < fbthresh) & (errfwd.ravel() <= maxerr)
-        )
 
         return ptscurr, valid
 
