@@ -35,7 +35,9 @@ class CameraStates:
         camstate = CameraState(self._camid, quaternion, position)
         self.states.append(camstate)
 
-        self.feature_tracks.track(camstate.id, self.previmg, img)
+        C2_C1_R = self.states[-1].quaternion.rotationmat() @ self.states[-2].quaternion.rotationmat().T if self.numstates > 0 else np.eye(3)
+        self.feature_tracks.track(camstate.id, self.previmg, img, C2_C1_R)
+        # TODO: Move img and previmg handling into feature tracks class
 
         self.previmg = img
         self._camid += 1

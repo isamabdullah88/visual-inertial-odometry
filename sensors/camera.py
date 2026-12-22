@@ -7,7 +7,7 @@ import json
 from imu.quaternion import Quaternion
 
 
-with open("config.json", "r") as f:
+with open("config/config.json", "r") as f:
     config = json.load(f)
 camera_config = config["Camera"]
 

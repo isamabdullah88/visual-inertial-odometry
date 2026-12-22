@@ -16,11 +16,11 @@ class Triangulation:
 
     def parallax_gate(self, feature_track: FeatureTrack, camstates: list[CameraState]) -> bool:
         # Check if the atleast two features in the feature track have sufficient ROTATION-compensated parallax for triangulation.
-        point0 = feature_track.get_point(0).undistort().pixel2normalized()
+        point0 = feature_track.get_point(0).undistort().pixel2normalized().array
         cam0 = id2state(feature_track.get_point(0).camid, camstates)
         G_C0_R = cam0.quaternion.rotationmat()
         for i in range(1, feature_track.numpoints):
-            pointi = feature_track.get_point(i).undistort().pixel2normalized()
+            pointi = feature_track.get_point(i).undistort().pixel2normalized().array
             cami = id2state(feature_track.get_point(i).camid, camstates)
 
             Ci_C0_R = cami.quaternion.rotationmat() @ G_C0_R.T
@@ -84,7 +84,7 @@ class Triangulation:
             if pointi is None:
                 continue
 
-            zi = pointi.undistort().pixel2normalized()
+            zi = pointi.undistort().pixel2normalized().array
             zihat = np.array([xhat/zhat, yhat/zhat])
 
             ri = zi - zihat

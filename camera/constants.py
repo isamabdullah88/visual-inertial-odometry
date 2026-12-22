@@ -1,6 +1,6 @@
 import json
 
-with open("config.json", "r") as f:
+with open("config/config.json", "r") as f:
     config = json.load(f)
 
 tracking_config = config["Tracking"]
@@ -9,9 +9,15 @@ CAM_STATE_DIMS: int = 6
 NUM_ACTIVE_FEATURES_THRESHOLD = tracking_config["max_features"] * 0.8
 NUM_RUNNING_CAMERA_STATES = tracking_config["max_running_camera_states"]
 
+# Tracking params
+# TODO: Create a dedicated config for tracking and triangulation separaetly
+NUM_MAX_FEATURES = tracking_config["max_features"]
+CORNER_QUALITY = tracking_config["corner_quality"]
+# Forward-backward tracking error threshold
+MAX_ERROR_FB = tracking_config["max_error_fb"]
+ERROR_THRESH_FB = tracking_config["error_threh_fb"]
 
 # Triangulation params
-NUM_MAX_FEATURES = tracking_config["max_features"]
 MIN_NUM_POINTS_FOR_TRIANGULATION = tracking_config["min_points_for_triangulation"]
 BASELINE_THRESHOLD = tracking_config["baseline_threshold"]
 PARALLAX_THRESHOLD = tracking_config["parallax_threshold"]
@@ -24,3 +30,9 @@ MAX_OPTIMIZER_ITERATIONS = optimizer_config["max_iterations"]
 RMSE_NORM_CONV_TRESHOLD = optimizer_config["rmse_norm_conv_threshold"]
 PSI_CONV_THRESHOLD = optimizer_config["psi_conv_threshold"]
 DAMPING_FACTOR = optimizer_config["damping_factor"]
+
+
+# RANSAC parameters
+ransac_config = config["RANSAC"]
+RANSAC_NUM_ITERATIONS = ransac_config["num_iterations"]
+TAU_THRESH = ransac_config["tau_thresh"]

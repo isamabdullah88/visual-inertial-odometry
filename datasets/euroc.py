@@ -28,6 +28,9 @@ class EuRoCDataset:
         self.imu_rate = 200
         self.cam_rate = 20
 
+        self.imu_count = len(self.imu_timestamps)
+        self.cam_count = len(self.cam0_timestamps)
+
         self.imut_idx = 0
         self.camt_idx = 0
         self.gt_idx = 0

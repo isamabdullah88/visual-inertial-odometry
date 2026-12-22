@@ -15,8 +15,8 @@ class Optimizer:
         self._logger = logging.getLogger(name=__class__.__name__)
 
     def least_squares2(self, point0: Point, pointm: Point, camstate0: CameraState, camstatem: CameraState) -> NDArray[np.float64]:
-        u0, v0 = point0.undistort().pixel2normalized()
-        um, vm = pointm.undistort().pixel2normalized()
+        u0, v0 = point0.undistort().pixel2normalized().array
+        um, vm = pointm.undistort().pixel2normalized().array
 
         G_pos_C0 = camstate0.position.array
         G_pos_Cm = camstatem.position.array
@@ -56,7 +56,7 @@ class Optimizer:
             Ci_pos_C0 = Ci_G_R @ (G_pos_C0 - G_pos_Ci).array
 
             hi = Ci_C0_R @ np.array([alpha, beta, 1.0]) + rho0 * Ci_pos_C0
-            zi = feature_track.get_point(i).undistort().pixel2normalized()
+            zi = feature_track.get_point(i).undistort().pixel2normalized().array
             zihat = hi[0:2].copy() / hi[2]
 
             ei = zi - zihat

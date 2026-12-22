@@ -58,7 +58,7 @@ class CameraModel:
         cy = K[1, 2] * ssaa + 0.5 * (ssaa - 1)
 
         img_hi = np.full((H, W, 3), (65, 50, 42), dtype=np.uint8)
-        inv_zbuf = np.zeros((H, W), dtype=np.float32)  # Stores 1/Z (larger = closer)
+        inv_zbuf = np.zeros((H, W), dtype=np.float64)  # Stores 1/Z (larger = closer)
 
         for panel in house_panels:
             quad_C = (panel["quad"] - p_C_G) @ R_CG.T
@@ -112,7 +112,7 @@ class CameraModel:
                     continue
 
                 # Perspective-correct depth (1/Z is strictly linear in screen space)
-                iz_interp = (w0 * iz0 + w1 * iz1 + w2 * iz2).astype(np.float32)
+                iz_interp = (w0 * iz0 + w1 * iz1 + w2 * iz2).astype(np.float64)
 
                 z_roi = inv_zbuf[ymin : ymax + 1, xmin : xmax + 1]
                 closer = inside & (iz_interp > z_roi)
@@ -127,7 +127,7 @@ class CameraModel:
 
         if noise_std > 0:
             noise = np.random.default_rng().normal(0.0, noise_std, img.shape)
-            img = np.clip(img.astype(np.float32) + noise, 0, 255).astype(np.uint8)
+            img = np.clip(img.astype(np.float64) + noise, 0, 255).astype(np.uint8)
 
         return img
 
