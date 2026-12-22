@@ -1,10 +1,9 @@
 from numpy.typing import NDArray
 import numpy as np
-import cv2
 
 from imu import IMU_STATE_DIMS
 from .triangulation import Triangulation
-from .constants import CAM_STATE_DIMS, NUM_MAX_FEATURES, RESIDUAL_NORM_THRESHOLD
+from .constants import CAM_STATE_DIMS
 from .camera_state import CameraState
 from .feature_track import FeatureTrack, Point
 from .tracking import Tracker
@@ -55,6 +54,7 @@ class FeatureTracks:
         features_prev, idx2idx = self.tracker.lastfeatures(self.tracked_features)
 
         if imgprev is not None and features_prev.shape[0] > 0:
+
             features_curr, valid = self.tracker.track(imgprev, imgcurr, features_prev)
 
             self.tracker.assign_features(features_curr, valid, idx2idx, self.tracked_features, camid)
