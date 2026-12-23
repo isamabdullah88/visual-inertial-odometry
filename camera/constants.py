@@ -34,5 +34,6 @@ DAMPING_FACTOR = optimizer_config["damping_factor"]
 
 # RANSAC parameters
 ransac_config = config["RANSAC"]
+RUN_RANSAC = ransac_config["run_ransac"]
 RANSAC_NUM_ITERATIONS = ransac_config["num_iterations"]
 TAU_THRESH = ransac_config["tau_thresh"]
