@@ -37,11 +37,18 @@
         "damping_factor": 1e-6
     },
     "Tracking": {
+        "corner_quality": 0.01,
         "max_features": 150,
+        "max_error_fb": 5.0,
+        "error_threh_fb": 0.1,
         "baseline_threshold": 0.1,
         "parallax_threshold": 0.1,
         "residual_norm_threshold": 10.5,
         "min_points_for_triangulation": 5,
         "max_running_camera_states": 15
+    },
+    "RANSAC": {
+        "num_iterations": 50,
+        "tau_thresh": 1.0
     }
 }
