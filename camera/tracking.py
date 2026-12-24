@@ -6,7 +6,7 @@ import logging
 from .feature_track import FeatureTrack
 from .point import Point
 from .ransac import TwoPointRANSAC
-from .constants import NUM_MAX_FEATURES, CORNER_QUALITY, ERROR_THRESH_FB, MAX_ERROR_FB
+from .constants import NUM_MAX_FEATURES, CORNER_QUALITY, ERROR_THRESH_FB, MAX_ERROR_FB, RUN_RANSAC
 
 class Tracker:
     # TODO: Get config parameters from constants
@@ -149,15 +149,13 @@ class Tracker:
 
         ptsprev, idx2idx = self.lastfeatures(features, undistort=False, normalize=False)
 
-        self._logger.info(f"Ptsprev shape: {ptsprev.shape}")
         ptscurr, valid = self.fwdbkwd_prune(ptsprev, imgprev, imgcurr, winsize, maxlevel)
 
-        # return ptscurr, valid, idx2idx
+        if not RUN_RANSAC:
+            return ptscurr, valid, idx2idx
 
         ptsC1, _ = self.lastfeatures(features, undistort=True, normalize=True)
         ptsC2 = self.undistort_and_normalize(ptscurr.copy())
-
-        self._logger.info(f"Ptsprev_ransac shape: {ptsC1.shape}, ptsC2 shape: {ptsC2.shape}, valid points: {np.sum(valid)}")
 
         inliers = self.twopoint_ransac.ransac(ptsC1, ptsC2, valid, C2_C1_R)
 

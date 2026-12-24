@@ -2,53 +2,56 @@
     "IMU": {
         "RATE": 200,
         "noise": {
-            "accel": 0.001,
-            "gyro": 0.0001
+            "accel": 2.0000e-3,
+            "gyro": 1.6968e-04
         },
         "bias": {
-            "accel": 1e-8,
-            "gyro": 1e-9
+            "accel": 3.0000e-3,
+            "gyro": 1.9393e-05
         }
     },
     "Camera": {
         "RATE": 20,
         "width": 640,
         "height": 480,
-        "fu": 500,
-        "fv": 500,
-        "cu": 320,
-        "cv": 240,
+        "fu": 458.654,
+        "fv": 457.296,
+        "cu": 367.215,
+        "cv": 248.375,
         "noise": 0.002,
         "extrinsics": {
-            "TRANSLATION": [0.0, 0.0, 0.0],
-            "ROTATION": [5.63086236e-04, -7.07104320e-01, 7.07108794e-01, 5.63089798e-04]
+            "TRANSLATION": [-0.0216401454975, -0.064676986768, 0.00981073058949],
+            "ROTATION": [-0.00770718,  0.01049932,  0.7017528,   0.71230146]
         },
         "distortion_coefficients": {
-            "k1": 0.0,
-            "k2": 0.0,
-            "p1": 0.0,
-            "p2": 0.0
+            "k1": -0.28340811,
+            "k2": 0.07395907,
+            "p1": 0.00019359,
+            "p2": 1.76187114e-05
         }
     },
     "Optimizer": {
         "max_iterations": 15,
-        "rmse_norm_conv_threshold": 0.001,
+        "rmse_norm_conv_threshold": 0.01,
         "psi_conv_threshold": 1e-6,
         "damping_factor": 1e-6
     },
     "Tracking": {
-        "corner_quality": 0.01,
-        "max_features": 100,
+        "corner_quality": 0.2,
+        "max_features": 150,
+        "min_distance_between_features": 20,
+        "border_size": 10,
         "max_error_fb": 5.0,
         "error_threh_fb": 0.1,
-        "baseline_threshold": 0.1,
-        "parallax_threshold": 0.1,
+        "baseline_threshold": 0.01,
+        "parallax_threshold": 0.01,
         "residual_norm_threshold": 10.5,
-        "min_points_for_triangulation": 5,
-        "max_running_camera_states": 10
+        "min_points_for_triangulation": 3,
+        "max_running_camera_states": 15
     },
     "RANSAC": {
+        "run_ransac": false,
         "num_iterations": 50,
-        "tau_thresh": 1.0
+        "tau_thresh": 2.0
     }
 }

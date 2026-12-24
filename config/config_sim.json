@@ -18,7 +18,7 @@
         "fv": 500,
         "cu": 320,
         "cv": 240,
-        "noise": 0.002,
+        "noise": 0.001,
         "extrinsics": {
             "TRANSLATION": [0.0, 0.0, 0.0],
             "ROTATION": [5.63086236e-04, -7.07104320e-01, 7.07108794e-01, 5.63089798e-04]
@@ -37,11 +37,19 @@
         "damping_factor": 1e-6
     },
     "Tracking": {
-        "max_features": 150,
-        "baseline_threshold": 0.1,
-        "parallax_threshold": 0.1,
+        "corner_quality": 0.4,
+        "max_features": 100,
+        "max_error_fb": 5.0,
+        "error_threh_fb": 0.1,
+        "baseline_threshold": 0.01,
+        "parallax_threshold": 0.01,
         "residual_norm_threshold": 10.5,
-        "min_points_for_triangulation": 5,
-        "max_running_camera_states": 15
+        "min_points_for_triangulation": 3,
+        "max_running_camera_states": 10
+    },
+    "RANSAC": {
+        "run_ransac": false,
+        "num_iterations": 50,
+        "tau_thresh": 1.0
     }
 }

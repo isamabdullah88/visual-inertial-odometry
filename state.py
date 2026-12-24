@@ -112,8 +112,22 @@ class State:
             self._logger.info(f"State and Covariance updated")
 
         if marginalize:
-            self.camera_states.delete_oldest_state()
-            #self._logger.info(f"Marginalized oldest camera state. Total camera states: {self.camera_states.numstates}. Updated covariance matrix shape: {self.P.shape}")
+            deleteidxs = self.camera_states.delete_states()
+            self._logger.debug(f"Deleted camera states: {[state.id for state in self.camera_states._delete_camstates]}. Total camera states remaining: {self.camera_states.numstates}.")
 
-            self.P = np.delete(self.P, slice(self.imu_state.STATE_DIM, self.imu_state.STATE_DIM + self.camera_states.STATE_DIM), axis=1)
-            self.P = np.delete(self.P, slice(self.imu_state.STATE_DIM, self.imu_state.STATE_DIM + self.camera_states.STATE_DIM), axis=0)
+            if deleteidxs is None:
+                self._logger.warning("No camera states were deleted. Skipping covariance update.")
+                return
+
+            self._logger.debug(f"P shape before: {self.P.shape}")
+            mask = np.ones(self.P.shape[0], dtype=bool)
+            for idx in deleteidxs:
+                startidx = self.imu_state.STATE_DIM + idx * self.camera_states.STATE_DIM
+                mask[startidx: startidx + self.camera_states.STATE_DIM] = False
+
+            # self.P = np.delete(self.P, slice(self.imu_state.STATE_DIM, self.imu_state.STATE_DIM + self.camera_states.STATE_DIM), axis=1)
+            # self.P = np.delete(self.P, slice(self.imu_state.STATE_DIM, self.imu_state.STATE_DIM + self.camera_states.STATE_DIM), axis=0)
+            self._logger.debug(f"Deleting camera states at indices: {deleteidxs}. New mask: {mask}")
+            self.P = self.P[np.ix_(mask, mask)]
+
+            self._logger.debug(f"P shape after: {self.P.shape}")

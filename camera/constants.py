@@ -16,6 +16,8 @@ CORNER_QUALITY = tracking_config["corner_quality"]
 # Forward-backward tracking error threshold
 MAX_ERROR_FB = tracking_config["max_error_fb"]
 ERROR_THRESH_FB = tracking_config["error_threh_fb"]
+MIN_DISTANCE_BETWEEN_FEATURES = tracking_config["min_distance_between_features"]
+BORDER_SIZE = tracking_config["border_size"]
 
 # Triangulation params
 MIN_NUM_POINTS_FOR_TRIANGULATION = tracking_config["min_points_for_triangulation"]
@@ -34,5 +36,6 @@ DAMPING_FACTOR = optimizer_config["damping_factor"]
 
 # RANSAC parameters
 ransac_config = config["RANSAC"]
+RUN_RANSAC = ransac_config["run_ransac"]
 RANSAC_NUM_ITERATIONS = ransac_config["num_iterations"]
 TAU_THRESH = ransac_config["tau_thresh"]
