@@ -22,6 +22,8 @@ class CameraStates:
         self.previmg: NDArray[np.uint8] | None = None
         self._camid = 0
 
+        self._delete_camstates = None
+
         self.feature_tracks = FeatureTracks()
 
         self._logger = logging.getLogger(name=__class__.__name__)
@@ -43,14 +45,22 @@ class CameraStates:
         self._camid += 1
         self.numstates += 1
 
-    def delete_oldest_state(self):
-        if self.numstates == 0:
+    def delete_states(self):
+        if self.numstates == 0 or self._delete_camstates is None:
             #self._logger.warning("No camera states to delete.")
-            return
+            return None
 
-        oldest_state = self.states.pop(0)
-        #self._logger.info(f"Deleted oldest camera state with id {oldest_state.id}.")
-        self.numstates -= 1
+        deleteidxs = []
+        for i, camstate in enumerate(self.states):
+            for dcamstate in self._delete_camstates:
+                if camstate.id == dcamstate.id:
+                    deleteidxs.append(i)
+
+        for idx in sorted(deleteidxs, reverse=True):
+            del self.states[idx]
+            self.numstates -= 1
+
+        return deleteidxs
 
     def exceeds_window(self) -> bool:
         # self._logger.debug(f"Number of camera states: {self.numstates}. Maximum allowed: {NUM_RUNNING_CAMERA_STATES}.")
@@ -70,13 +80,14 @@ class CameraStates:
     def update(self, P: NDArray[np.float64], marginalize: bool) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         if marginalize:
             #self._logger.info("Marginalizing the oldest camera state to maintain {NUM_RUNNING_CAMERA_STATES} sliding window of states.")
-            oldest_state = self.states[0]
-            features = self.feature_tracks.features_in_camera(oldest_state.id)
-            self._logger.info(f"Marginalizing {len(features)}")
+            # self._deleteidx = self.numstates - 1
+            # mstate = self.states[self._deleteidx]
+            features, self._delete_camstates = self.feature_tracks.marginalize(self.states, 3)
+            self._logger.debug(f"Marginalizing features: {[feature.featid for feature in features]} and camera states: {[state.id for state in self._delete_camstates]}")
         else:
-            # #self._logger.info("Residualizing all complete features without marginalization.")
+            self._logger.debug("Residualizing complete features without marginalizing any camera states.")
             features = self.feature_tracks.complete_features()
-            # self._logger.info(f"Completed tracked features: {len(features)}")
+            self._logger.debug(f"Total complete features: {len(features)} out of {len(self.feature_tracks.tracked_features)} tracked features.")
 
         r0, H0 = self.feature_tracks.residualize(features, self.states, P)
 
@@ -87,7 +98,7 @@ class CameraStates:
             self._logger.error(f"Invalid deltax shape for camera states: {deltax.shape}. Expected shape ({self.STATE_DIM * self.numstates},).")
             raise ValueError("deltax must have the correct shape")
 
-        # self._logger.debug(f"Correcting {self.numstates} camera states with deltax: {deltax.shape}")
+        self._logger.info(f"State correction")
 
         for i in range(self.numstates):
             idx = i * self.STATE_DIM
