@@ -17,12 +17,19 @@ class Point:
     def array(self) -> NDArray[np.float64]:
         return self._array.copy()
 
+    
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Point):
+            return NotImplemented
+        return self.camid == other.camid and np.array_equal(self.array, other.array)
+
+
     # TODO: Combine undistortion and normalization into single call to avoid repeated undistortion for each camera state in the optimization step.
     def undistort(self) -> "Point":
         K = CameraSensor().getintrinsics()
         D = CameraSensor().getD()
 
-        if D[0] == 0 and D[1] == 0 and D[2] == 0 and D[3] == 0:
+        if D[0] == 0.0 and D[1] == 0.0 and D[2] == 0.0 and D[3] == 0.0:
             #self._logger.debug(f"No distortion coefficients provided. Returning original point.")
             return self
 
