@@ -48,6 +48,7 @@
         "max_running_camera_states": 15
     },
     "RANSAC": {
+        "run_ransac": false,
         "num_iterations": 50,
         "tau_thresh": 1.0
     }

@@ -151,7 +151,7 @@ class Tracker:
 
         ptscurr, valid = self.fwdbkwd_prune(ptsprev, imgprev, imgcurr, winsize, maxlevel)
 
-        if RUN_RANSAC:
+        if not RUN_RANSAC:
             return ptscurr, valid, idx2idx
 
         ptsC1, _ = self.lastfeatures(features, undistort=True, normalize=True)
