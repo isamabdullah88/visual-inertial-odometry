@@ -21,7 +21,7 @@ class Point:
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Point):
             return NotImplemented
-        return self.camid == other.camid and np.array_equal(self.array, other.array)
+        return self.camid == other.camid
 
 
     # TODO: Combine undistortion and normalization into single call to avoid repeated undistortion for each camera state in the optimization step.
