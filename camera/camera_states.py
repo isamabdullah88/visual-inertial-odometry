@@ -4,7 +4,8 @@ from numpy.typing import NDArray
 from imu import Position, Quaternion, IMU_STATE_DIMS
 from .constants import CAM_STATE_DIMS, NUM_RUNNING_CAMERA_STATES
 from sensors.camera import CameraSensor
-from .feature_tracks import FeatureTracks
+from .residualizer import Residualizer
+from .feature_manager import FeatureManager
 from .camera_state import CameraState
 import logging
 
@@ -24,7 +25,8 @@ class CameraStates:
 
         self._delete_camstates = None
 
-        self.feature_tracks = FeatureTracks()
+        self.feature_manager = FeatureManager()
+        self.residualizer = Residualizer()
 
         self._logger = logging.getLogger(name=__class__.__name__)
 
@@ -38,7 +40,7 @@ class CameraStates:
         self.states.append(camstate)
 
         C2_C1_R = self.states[-1].quaternion.rotationmat() @ self.states[-2].quaternion.rotationmat().T if self.numstates > 0 else np.eye(3)
-        self.feature_tracks.track(camstate.id, self.previmg, img, C2_C1_R)
+        self.feature_manager.track(camstate.id, self.previmg, img, C2_C1_R)
         # TODO: Move img and previmg handling into feature tracks class
 
         self.previmg = img
@@ -82,14 +84,17 @@ class CameraStates:
             #self._logger.info("Marginalizing the oldest camera state to maintain {NUM_RUNNING_CAMERA_STATES} sliding window of states.")
             # self._deleteidx = self.numstates - 1
             # mstate = self.states[self._deleteidx]
-            features, self._delete_camstates = self.feature_tracks.marginalize(self.states, 3)
+            features, self._delete_camstates = self.feature_manager.marginalize(self.states, 3)
             self._logger.debug(f"Marginalizing features: {[feature.featid for feature in features]} and camera states: {[state.id for state in self._delete_camstates]}")
         else:
             self._logger.debug("Residualizing complete features without marginalizing any camera states.")
-            features = self.feature_tracks.complete_features()
-            self._logger.debug(f"Total complete features: {len(features)} out of {len(self.feature_tracks.tracked_features)} tracked features.")
+            features = self.feature_manager.complete_features()
+            self._logger.debug(f"Total complete features: {len(features)} out of {len(self.feature_manager.tracked_features)} tracked features.")
 
-        r0, H0 = self.feature_tracks.residualize(features, self.states, P)
+        r0, H0 = self.residualizer.residualize(features, self.states, P)
+
+        # Remove residualized features from the feature manager's tracked features
+        self.feature_manager.remove_features(features)
 
         return r0, H0
 
