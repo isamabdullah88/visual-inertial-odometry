@@ -2,18 +2,12 @@
     "IMU": {
         "RATE": 200,
         "noise": {
-            "accel": 2.0000e-3,
-            "gyro": 1.6968e-04
+            "accel": 2.0000e-2,
+            "gyro": 1.6968e-03
         },
         "bias": {
             "accel": 3.0000e-3,
             "gyro": 1.9393e-05
-        },
-        "ZUPT": {
-            "enabled": true,
-            "noise": {
-                "velocity": 1.0000e-3
-            }
         }
     },
     "Camera": {
@@ -37,27 +31,37 @@
         }
     },
     "Optimizer": {
-        "max_iterations": 15,
+        "max_iterations": 25,
         "rmse_norm_conv_threshold": 0.01,
         "psi_conv_threshold": 1e-6,
         "damping_factor": 1e-6
     },
     "Tracking": {
-        "corner_quality": 0.2,
-        "max_features": 150,
-        "min_distance_between_features": 20,
+        "corner_quality": 0.01,
+        "max_features": 300,
+        "min_distance_between_features": 10,
         "border_size": 10,
         "max_error_fb": 5.0,
-        "error_threh_fb": 0.1,
+        "error_threh_fb": 0.5,
         "baseline_threshold": 0.01,
         "parallax_threshold": 0.01,
         "residual_norm_threshold": 10.5,
         "min_points_for_triangulation": 3,
-        "max_running_camera_states": 15
+        "max_running_camera_states": 15,
+        "num_states_to_marginalize": 10
     },
     "RANSAC": {
         "run_ransac": false,
         "num_iterations": 50,
-        "tau_thresh": 2.0
+        "tau_thresh": 1.5
+    },
+    "ZUPT": {
+        "enabled": true,
+        "noise": {
+            "velocity": 1.0000e-3
+        },
+        "baseline_threshold": 1.0,
+        "omega_variance_threshold": 0.05,
+        "acc_variance_threshold": 0.05
     }
 }
