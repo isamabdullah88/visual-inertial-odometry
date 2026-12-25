@@ -137,7 +137,7 @@ class Tracker:
         return undistorted_features
 
     def track(self, imgprev: NDArray[np.uint8], imgcurr: NDArray[np.uint8], features: list[FeatureTrack], C2_C1_R: NDArray[np.float64], 
-              winsize=(21, 21), maxlevel=3) -> tuple[NDArray[np.float64], NDArray[np.bool_]]:
+              winsize=(21, 21), maxlevel=3) -> tuple[NDArray[np.float64], NDArray[np.bool_], dict[int, int]]:
 
         if imgprev.ndim != 2:
             imgprev = cv2.cvtColor(imgprev, cv2.COLOR_BGR2GRAY)
