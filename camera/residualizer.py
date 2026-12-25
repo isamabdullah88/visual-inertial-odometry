@@ -1,19 +1,22 @@
-import cv2
-from numpy.typing import NDArray
 import numpy as np
+from numpy.typing import NDArray
 
-from imu import IMU_STATE_DIMS
+from core import AngularVelocity, LinearAcceleration
+from imu import IMUState
 from .triangulation import Triangulation
 from .constants import CAM_STATE_DIMS, MIN_NUM_POINTS_FOR_TRIANGULATION
+from imu.constants import IMU_STATE_DIMS, ZUPT_VEL_NOISE
 from .camera_state import CameraState
-from .feature_track import FeatureTrack, Point
-from .tracking import Tracker
+from .feature_track import FeatureTrack
+from sensors import IMUSensor
 import logging
 
 class Residualizer:
     def __init__(self):
 
         self.triangulator = Triangulation()
+
+        self._imu_sensor = IMUSensor()
 
         self._logger = logging.getLogger(name=__class__.__name__)
 
@@ -71,3 +74,44 @@ class Residualizer:
         self._logger.info(f"Residualized {residualizedcount} features out of {len(features)} complete features.")
         
         return H0, r0
+
+    def R0_ZUPT(self) -> NDArray[np.float64]:
+        # Return the measurement noise covariance for ZUPT constraint
+        R0 = np.zeros((9, 9))
+        R0[0:3, 0:3] = ZUPT_VEL_NOISE
+        R0[3:6, 3:6] = self._imu_sensor.NOISE_OMEGA * np.eye(3)
+        R0[6:9, 6:9] = self._imu_sensor.NOISE_ACC * np.eye(3)
+
+        return R0
+
+    def residualize_ZUPT(self, imustate: IMUState, angularvel: AngularVelocity, linacc: LinearAcceleration, num_camstates: int) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+        # Residualize the ZUPT constraint when IMU is stationary or hovering.
+        def _skew(v: NDArray[np.float64]) -> NDArray[np.float64]:
+            return np.array([[0, -v[2], v[1]],
+                             [v[2], 0, -v[0]],
+                             [-v[1], v[0], 0]])
+
+        imu_quat = imustate.quaternion
+        imu_velocity = imustate.velocity
+        imu_omegabias = imustate.omegabias
+        imu_accbias = imustate.accbias
+
+        rv = -imu_velocity.array
+        
+        rw = angularvel.array - imu_omegabias.array
+
+        I_g = imu_quat.rotationmat() @ np.array([0, 0, 9.81])
+        ra = linacc.array - (I_g + imu_accbias.array)
+
+        r = np.vstack((rv, rw, ra))
+
+        HI = np.zeros((9, IMU_STATE_DIMS))
+        HI[0:3, 6:9] = _skew(I_g.copy())
+        HI[0:3, 6:9] = np.eye(3)
+        HI[3:6, 3:6] = np.eye(3)
+        HI[6:9, 9:12] = np.eye(3)
+
+        H = np.zeros((9, IMU_STATE_DIMS + CAM_STATE_DIMS * num_camstates))
+        H[:, :IMU_STATE_DIMS] = HI
+
+        return H, r
