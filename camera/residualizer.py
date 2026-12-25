@@ -27,14 +27,14 @@ class Residualizer:
         r0 = []
         H0 = []
 
-        self._logger.debug(f"Available feature ids: {', '.join(str(f.featid) for f in features)}")
-        self._logger.debug(f"Avaialble camera state ids: {', '.join(str(c.id) for c in camstates)}")
+        # self._logger.debug(f"Available feature ids: {', '.join(str(f.featid) for f in features)}")
+        # self._logger.debug(f"Avaialble camera state ids: {', '.join(str(c.id) for c in camstates)}")
 
         residualizedcount = 0
         for feature in features:
             # Make sure the feature has enough points for triangulation
             if not feature.minpoints():
-                self._logger.warning(f"Feature track {feature.featid} does not have enough points for triangulation. Required: {MIN_NUM_POINTS_FOR_TRIANGULATION}, Found: {feature.numpoints}.")
+                # self._logger.warning(f"Feature track {feature.featid} does not have enough points for triangulation. Required: {MIN_NUM_POINTS_FOR_TRIANGULATION}, Found: {feature.numpoints}.")
                 continue
 
             # Camera baseline gate
@@ -103,7 +103,7 @@ class Residualizer:
         I_g = imu_quat.rotationmat() @ np.array([0, 0, 9.81])
         ra = linacc.array - (I_g + imu_accbias.array)
 
-        r = np.vstack((rv, rw, ra))
+        r = np.vstack((rv.reshape(-1, 1), rw.reshape(-1, 1), ra.reshape(-1, 1))).reshape(-1)
 
         HI = np.zeros((9, IMU_STATE_DIMS))
         HI[0:3, 6:9] = _skew(I_g.copy())
