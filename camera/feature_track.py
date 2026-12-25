@@ -63,7 +63,7 @@ class FeatureTrack:
         for point in self.points:
             if point.camid == camid:
                 return point
-        self._logger.warning(f"Camera ID {camid} not found in feature track {self.featid}.")
+        # self._logger.warning(f"Camera ID {camid} not found in feature track {self.featid}.")
         return None
 
     def minpoints(self) -> bool:

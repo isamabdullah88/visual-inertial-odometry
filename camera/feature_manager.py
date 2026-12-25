@@ -7,7 +7,7 @@ from .feature_track import FeatureTrack
 from .camera_state import CameraState
 from .tracking import Tracker
 from .point import Point
-from .constants import MIN_DISTANCE_BETWEEN_FEATURES, BORDER_SIZE
+from .constants import MIN_DISTANCE_BETWEEN_FEATURES, BORDER_SIZE, FEATURES_BASELINE_THRESHOLD
 
 
 class FeatureManager:
@@ -16,6 +16,8 @@ class FeatureManager:
         self._trackid = 0
 
         self.tracker = Tracker(mindist=MIN_DISTANCE_BETWEEN_FEATURES, border=BORDER_SIZE)
+
+        self.ZUPT = False
 
         self._logger = logging.getLogger(name=__class__.__name__)
 
@@ -36,7 +38,7 @@ class FeatureManager:
         for feature in features:
             for i, tfeature in enumerate(self.tracked_features):
                 if feature == tfeature:
-                    self._logger.debug(f"Removing feature track {feature.featid} from tracked features.")
+                    # self._logger.debug(f"Removing feature track {feature.featid} from tracked features.")
                     removeidxs.append(i)
                 elif feature.featid == tfeature.featid:
                     tfeature.remove_points(feature.points)
@@ -95,9 +97,9 @@ class FeatureManager:
         dispimg = cv2.cvtColor(imgcurr.copy(), cv2.COLOR_GRAY2BGR)
         # dispimg = imgcurr.copy()
 
-        self._logger.debug(f"All tracked features: ")
-        for feature in self.tracked_features:
-            self._logger.debug(f"Feature {feature.featid} with cameras: {[point.camid for point in feature.points]}")
+        # self._logger.debug(f"All tracked features: ")
+        # for feature in self.tracked_features:
+        #     self._logger.debug(f"Feature {feature.featid} with cameras: {[point.camid for point in feature.points]}")
         features_prev, idx2idx = self.tracker.lastfeatures(self.tracked_features, False, False)
 
         if imgprev is not None: #and features_prev.shape[0] > 0:
@@ -105,6 +107,9 @@ class FeatureManager:
             features_curr, valid, idx2idx = self.tracker.track(imgprev, imgcurr, self.tracked_features, C2_C1_R)
 
             self.tracker.assign_features(features_curr, valid, idx2idx, self.tracked_features, camid)
+
+            self.ZUPT = self.isZUPT(features_prev, features_curr)
+
             features_prev = features_curr
 
         features_init = self.tracker.initialize(imgcurr, features_prev)
@@ -130,3 +135,16 @@ class FeatureManager:
 
         cv2.imshow("Tracked Features", dispimg)
         cv2.waitKey(1)
+
+
+    def isZUPT(self, features_prev: NDArray[np.float64], features_curr: NDArray[np.float64]) -> bool:
+        # Compute the median baseline between two sets of features
+        if features_prev.shape[0] == 0 or features_curr.shape[0] == 0:
+            return False
+
+        baselines = np.linalg.norm(features_curr - features_prev, axis=1)
+        self._logger.debug(f"Baseline shape: {baselines.shape}. Baselines: {baselines}.")
+        median_baseline = np.median(baselines)
+        self._logger.debug(f"Median baseline between tracked features: {median_baseline:.4f}. ZUPT threshold: {FEATURES_BASELINE_THRESHOLD:.4f}.")
+
+        return median_baseline < FEATURES_BASELINE_THRESHOLD
