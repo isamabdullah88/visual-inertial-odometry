@@ -8,6 +8,7 @@ import rerun as rr
 from imu import IMUState
 from imu import Quaternion, Velocity, Position, Bias, CovarianceMatrix
 from state import State
+from sensors import IMUSensor
 
 from datasets import EuRoCDataset
 
@@ -20,7 +21,7 @@ rr.log("world/", rr.ViewCoordinates.RIGHT_HAND_Z_UP, static=True)
 
 dataset = EuRoCDataset("../Datasets/machine_hall/MH_01_easy")
 dataset.align_imu_cam_gt()
-# dataset.offset_readings(9000)
+# dataset.offset_readings(8000)
 
 gtdata = dataset.gtreadings()
 
@@ -41,6 +42,7 @@ IMUstate = IMUState(
     covariance,
 )
 
+imuSensor = IMUSensor()
 
 state = State(IMUstate)
 
@@ -61,10 +63,10 @@ for i in range(N_STEPS):
     imu_acceleration = readings[0]["imu_acceleration"]
 
     dt = (timestamp - timestamp_init) * 1e-9
-    omega = AngularVelocity(imu_omega)
+    angvel = AngularVelocity(imu_omega)
     acc = LinearAcceleration(imu_acceleration)
 
-    state.propagate(dt, omega, acc)
+    state.propagate(dt, angvel, acc)
 
     if readings[0]["cam_img"] is not None:
         img = readings[0]["cam_img"]
@@ -97,7 +99,7 @@ for i in range(N_STEPS):
             rr.TransformAxes3D(axis_length=0.25))
 
     times_sec.append(timestamp * 1e-9)
-    estpos = state.imu_state.position.array.copy()
+    estpos = state.imu_state.position.array
     est_positions.append(estpos)
     logger.info(f"Estimated Position -> x: {estpos[0]:.6f}, y: {estpos[1]:.6f}, z: {estpos[2]:.6f}")
 
@@ -121,5 +123,3 @@ from integration.imu_test import imu_test
 imu_positions = imu_test(N_STEPS)
 from integration.state_visualize import plot_trajectory
 plot_trajectory(times_sec-times_sec[0], gt_positions, imu_positions, est_positions, pos_covs)
-# from .imu_visualize import plot_trajectory
-# plot_trajectory(times_sec, gt_positions, est_positions, pos_covs)
