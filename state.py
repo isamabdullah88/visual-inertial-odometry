@@ -25,8 +25,8 @@ class State:
 
 
     def propagate(self, dt: float, angvel:AngularVelocity, acc:LinearAcceleration):
-        self.imu_state.propagateIMU(dt, angvel, acc)
-        self.imu_state.propagateIMUCovariance(dt, angvel, acc)
+        self.imu_state.propagate(dt, angvel, acc)
+
         self.P[0:self.imu_state.STATE_DIM, 0:self.imu_state.STATE_DIM] = self.imu_state.getIMUcovariance()
 
         # Propogate the cross-covariance between IMU and camera states
@@ -42,10 +42,11 @@ class State:
         # Create a new camera state based on the current IMU state
         self.camera_states.addstate(self.imu_state.quaternion, self.imu_state.position, img)
 
-        #self._logger.info(f"Augmented state with new camera state. Total camera states: {self.camera_states.numstates}.")
-        #self._logger.debug(f"Available camera ids: {[state.id for state in self.camera_states.states]}.")
-
         self.augment_covariance()
+
+        if self.imu_state.isZUPT() and self.camera_states.isZUPT():
+            omega_mean, acc_mean = self.imu_state.get_meanZUPT()
+            self.update(angvel=omega_mean, acc=acc_mean, marginalize=False)
 
         if self.camera_states.exceeds_window():
             #self._logger.info(f"Camera state window exceeded: {self.camera_states.numstates}. Marginalizing the oldest camera state.")
@@ -67,10 +68,7 @@ class State:
         #self._logger.info(f"Augmented state with new camera state. Total camera states: {self.camera_states.numstates}.")
 
     
-    def update_covariance(self, r0: NDArray[np.float64], H0: NDArray[np.float64]):
-        
-        sigman = self.camera_states.sigma_noise
-        R0 = sigman * np.eye(H0.shape[0])
+    def update_covariance(self, r0: NDArray[np.float64], H0: NDArray[np.float64], R0: NDArray[np.float64]):
 
         S = H0 @ self.P @ H0.T + R0
 
@@ -99,13 +97,23 @@ class State:
         self.camera_states.correct(deltax[self.imu_state.STATE_DIM:])
 
 
-    def update(self, marginalize: bool = False):
 
-        H0, r0 = self.camera_states.update(self.P, marginalize)
+    def update(self, angvel: AngularVelocity | None = None, acc: LinearAcceleration | None = None, marginalize: bool = False):
+
+        if (angvel is not None) and (acc is not None):
+            H0, r0 = self.camera_states.residualize_ZUPT(self.imu_state, angvel, acc)
+            R0 = self.camera_states.getR0()
+
+            self._logger.debug(f"R0 {R0.shape} and H0 {H0.shape} and r0 {r0.shape} shapes")
+            
+            self._logger.info(f"ZUPT constraint applied. State and Covariance updated.")
+        else:
+            H0, r0 = self.camera_states.update(self.P, marginalize)
+            R0 = self.camera_states.sigma_noise * np.eye(H0.shape[0])
         
         if (H0.shape[0] > 0) and (r0.shape[0] > 0):
-            
-            deltax = self.update_covariance(r0, H0)
+
+            deltax = self.update_covariance(r0, H0, R0)
 
             self.correct(deltax)
 
