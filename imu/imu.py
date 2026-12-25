@@ -26,6 +26,10 @@ class IMUState:
         self._logger = logging.getLogger(name=__class__.__name__)
         #self._logger.info("Initialized IMU State")
 
+    def propagate(self, dt: float, angvel: AngularVelocity, acc: LinearAcceleration):
+        self.propagateIMU(dt, angvel, acc)
+        self.propagateIMUCovariance(dt, angvel, acc)
+
     def propagateIMU(self, dt: float, angvel: AngularVelocity, acc: LinearAcceleration):
         omega = Omega(angvel.array)
         omega.addbias(self.omegabias)
