@@ -8,6 +8,7 @@ tracking_config = config["Tracking"]
 CAM_STATE_DIMS: int = 6
 NUM_ACTIVE_FEATURES_THRESHOLD = tracking_config["max_features"] * 0.8
 NUM_RUNNING_CAMERA_STATES = tracking_config["max_running_camera_states"]
+NUM_STATES_TO_MARGINALIZE = tracking_config["num_states_to_marginalize"]
 
 # Tracking params
 # TODO: Create a dedicated config for tracking and triangulation separaetly
@@ -39,3 +40,10 @@ ransac_config = config["RANSAC"]
 RUN_RANSAC = ransac_config["run_ransac"]
 RANSAC_NUM_ITERATIONS = ransac_config["num_iterations"]
 TAU_THRESH = ransac_config["tau_thresh"]
+
+
+# ZUPT parameters
+ZUPT_CONFIG = config.get("ZUPT", {})
+FEATURES_BASELINE_THRESHOLD = ZUPT_CONFIG.get("features_baseline_threshold", 0.5)
+OMEGA_VARIANCE_THRESHOLD = ZUPT_CONFIG.get("omega_variance_threshold", 0.01)
+ACC_VARIANCE_THRESHOLD = ZUPT_CONFIG.get("acc_variance_threshold", 0.01)
