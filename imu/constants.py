@@ -5,5 +5,8 @@ with open('config/config.json', 'r') as f:
 
 IMU_STATE_DIMS: int = 15 # IMU state dimensions treating quaternion as 3 DoF (error state representation)
 
-config_ZUPT = config.get("ZUPT", {})
+# ZUPT parameters
+config_ZUPT = config["ZUPT"]
 ZUPT_VEL_NOISE = config_ZUPT["noise"]["velocity"]**2
+OMEGA_VARIANCE_THRESHOLD = config_ZUPT.get("omega_variance_threshold", 0.01) # rad/s
+ACC_VARIANCE_THRESHOLD = config_ZUPT.get("acc_variance_threshold", 0.01) # m/s^2
