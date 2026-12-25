@@ -8,6 +8,12 @@
         "bias": {
             "accel": 3.0000e-3,
             "gyro": 1.9393e-05
+        },
+        "ZUPT": {
+            "enabled": true,
+            "noise": {
+                "velocity": 1.0000e-3
+            }
         }
     },
     "Camera": {
