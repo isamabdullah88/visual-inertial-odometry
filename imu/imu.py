@@ -9,7 +9,7 @@ from .velocity import Velocity
 from .position import Position
 from core.datatypes import AngularVelocity, LinearAcceleration
 from .covariance import CovarianceMatrix
-from .constants import IMU_STATE_DIMS
+from .constants import IMU_STATE_DIMS, OMEGA_VARIANCE_THRESHOLD, ACC_VARIANCE_THRESHOLD
 import logging
 
 
@@ -24,7 +24,20 @@ class IMUState:
         self.covariance = covariance
 
         self._logger = logging.getLogger(name=__class__.__name__)
-        #self._logger.info("Initialized IMU State")
+        self._logger.info("Initialized IMU State")
+
+        # Store imu readings for ZUPT detection for hover/still
+        self._omega_readings : list[AngularVelocity] = []
+        self._omega_mean : AngularVelocity = AngularVelocity(np.zeros(3))
+        self._acc_readings : list[LinearAcceleration] = []
+        self._acc_mean : LinearAcceleration = LinearAcceleration(np.zeros(3))
+
+    def propagate(self, dt: float, angvel: AngularVelocity, acc: LinearAcceleration):
+        self.propagateIMU(dt, angvel, acc)
+        self.propagateIMUCovariance(dt, angvel, acc)
+
+        self._omega_readings.append(AngularVelocity(angvel.array))
+        self._acc_readings.append(LinearAcceleration(acc.array))
 
     def propagateIMU(self, dt: float, angvel: AngularVelocity, acc: LinearAcceleration):
         omega = Omega(angvel.array)
@@ -71,3 +84,28 @@ class IMUState:
         Phi = self.covariance.PhiMatrix(F, dt)
 
         return Phi
+
+    def get_meanZUPT(self) -> tuple[AngularVelocity, LinearAcceleration]:
+        return self._omega_mean, self._acc_mean
+
+    def isZUPT(self) -> bool:
+        # Check if the IMU is stationary or hovering based on recent readings
+        omega_ = [reading.array for reading in self._omega_readings]
+        acc_ = [reading.array for reading in self._acc_readings]
+
+        self._omega_mean = AngularVelocity(np.mean(omega_, axis=0))
+        self._acc_mean = LinearAcceleration(np.mean(acc_, axis=0))
+
+        omega_variance = np.var(omega_, axis=0).mean()
+        acc_variance = np.var(acc_, axis=0).mean()
+
+        is_stationary = (omega_variance < OMEGA_VARIANCE_THRESHOLD) and (acc_variance < ACC_VARIANCE_THRESHOLD)
+
+        self.reset_readings()
+
+        return is_stationary
+        
+
+    def reset_readings(self):
+        self._omega_readings.clear()
+        self._acc_readings.clear()

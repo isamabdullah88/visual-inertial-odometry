@@ -6,6 +6,7 @@ from state import State
 from core import AngularVelocity, LinearAcceleration
 from .simulator import Simulator
 from sensors import CameraSensor, IMUSensor
+from integration.state_visualize import plot_trajectory
 
 from core import setup_logging
 import logging
@@ -55,10 +56,12 @@ def run():
     dt = simulator.imu_dt()
     timestamp = 0.0
 
-    imu_tracks = []
-    est_positions = []
+    timestamps = []
+    imutracks = []
+    filtertracks = []
+    poscovs = []
 
-    for i in range(1, len(imuaccs)):
+    for i in range(1, len(gtposs)):
 
         angvel = AngularVelocity(imuomegas[i])
         acc = LinearAcceleration(imuaccs[i])
@@ -75,14 +78,12 @@ def run():
 
         state.update()
 
-        imu_tracks.append(simulator.imu.position.array)
-
         rr.set_time("time", duration=timestamp)
-        rr.log("world/imu_track", rr.LineStrips3D([imu_tracks], colors=[0, 0, 255], radii=0.005))
+        rr.log("world/imu_track", rr.LineStrips3D([imutracks], colors=[0, 0, 255], radii=0.005))
         rr.log("world/imu_poses", rr.Transform3D(translation=simulator.imu.position.array, mat3x3=simulator.imu.quaternion.rotationmat().T), 
                 rr.TransformAxes3D(axis_length=0.25))
 
-        rr.log("world/filter_track", rr.LineStrips3D([est_positions], colors=[255, 0, 0], radii=0.005))
+        rr.log("world/filter_track", rr.LineStrips3D([filtertracks], colors=[255, 0, 0], radii=0.005))
         if state.camera_states.states:
             rr.log("world/filter_pose", rr.Transform3D(translation=state.camera_states.states[0].position.array,
                                                        mat3x3=state.camera_states.states[0].quaternion.rotationmat().T),
@@ -92,8 +93,15 @@ def run():
         rr.log("world/gt_pose", rr.Transform3D(translation=gtposs[i], mat3x3=gtquats[i].rotationmat().T), 
                 rr.TransformAxes3D(axis_length=0.35))
 
-        est_positions.append(state.imu_state.position.array)
         timestamp += dt
+
+        timestamps.append(timestamp)
+        imutracks.append(simulator.imu.position.array)
+        filtertracks.append(state.imu_state.position.array)
+        poscovs.append(state.imu_state.covariance.matrix[12:15, 12:15])
+
+
+    plot_trajectory(timestamps, gtposs, imutracks, filtertracks, poscovs)
 
 
 if __name__ == "__main__":

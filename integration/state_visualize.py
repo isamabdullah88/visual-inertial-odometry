@@ -18,17 +18,31 @@ def create_ellipsoid_surface(center: np.ndarray, cov_3x3: np.ndarray, n_sigma: f
 
 
 def plot_trajectory(
-    times_sec: np.ndarray = None,
-    gt_positions: np.ndarray = None,
-    imu_positions: np.ndarray = None,
-    est_positions: np.ndarray = None,
-    pos_covs: np.ndarray = None,
+    times_sec: list[float] = None,
+    gt_positions: list[np.ndarray] = None,
+    imu_positions: list[np.ndarray] = None,
+    est_positions: list[np.ndarray] = None,
+    pos_covs: list[np.ndarray] = None,
+    imu_max_scale: float = 5.0,
 ):
     if any(arr is None for arr in (times_sec, gt_positions, imu_positions, est_positions, pos_covs)):
         raise ValueError("All input arrays (times_sec, gt_positions, imu_positions, est_positions, pos_covs) must be provided.")
 
-    if not (len(times_sec) == len(gt_positions) == len(imu_positions) == len(est_positions) == len(pos_covs)):
-        raise ValueError("All input arrays must have the same length.")
+    times_sec = np.asarray(times_sec).reshape(-1)
+    gt_positions = np.asarray(gt_positions).reshape(-1, 3)
+    imu_positions = np.asarray(imu_positions).reshape(-1, 3)
+    est_positions = np.asarray(est_positions).reshape(-1, 3)
+    pos_covs = np.asarray(pos_covs).reshape(-1, 3, 3)
+
+    # Mask IMU points beyond 5x the ground-truth spatial extent for the 3D plot only
+    gt_center = 0.5 * (gt_positions.min(axis=0) + gt_positions.max(axis=0))
+    gt_max_radius = np.max(np.linalg.norm(gt_positions - gt_center, axis=1))
+    if gt_max_radius < 1e-6:
+        gt_max_radius = max(float(np.max(np.linalg.norm(gt_positions, axis=1))), 1.0)
+
+    imu_positions_3d = imu_positions.astype(float, copy=True)
+    imu_out_of_bounds = np.linalg.norm(imu_positions_3d - gt_center, axis=1) > (imu_max_scale * gt_max_radius)
+    imu_positions_3d[imu_out_of_bounds] = np.nan
 
     # --- Figure 1: Full-Screen 3D Trajectory + Filter 3σ Covariance Ellipsoids ---
     fig_3d = go.Figure()
@@ -40,8 +54,8 @@ def plot_trajectory(
     ))
 
     fig_3d.add_trace(go.Scatter3d(
-        x=imu_positions[:, 0], y=imu_positions[:, 1], z=imu_positions[:, 2],
-        mode="lines", name="IMU Propagated (Open-Loop)",
+        x=imu_positions_3d[:, 0], y=imu_positions_3d[:, 1], z=imu_positions_3d[:, 2],
+        mode="lines", name=f"IMU Propagated (≤ {imu_max_scale:g}× GT)",
         line=dict(color="darkorange", width=4, dash="dash"),
     ))
 

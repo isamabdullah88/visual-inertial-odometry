@@ -1,6 +1,7 @@
 from imu import Quaternion
 import numpy as np
 from numpy.typing import NDArray
+import logging
 
 from simulator.house import solid_house
 
@@ -38,7 +39,10 @@ class Simulator:
         self.imu = IMUModel(hertz=imu_rate, noiseomega=self.imu_noiseomega, noiseacc=self.imu_noiseacc)
         K = CameraSensor().getintrinsics()
         self.camera = CameraModel(fu=K[0, 0], fv=K[1, 1], cu=K[0, 2], cv=K[1, 2], width=CameraSensor().WIDTH_PX, height=CameraSensor().HEIGHT_PX)
-        self.pixnoise = 0.0
+        self.pixnoise = 1.5**2
+
+        self._logger = logging.getLogger(name=__class__.__name__)
+        self._logger.info(f"Camera noise variance: {self.pixnoise:.6f} pixels^2")
 
     def imu_dt(self):
         return 1.0 / self.imu_rate

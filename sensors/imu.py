@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import json
 
 
-with open("config.json", "r") as f:
+with open("config/config.json", "r") as f:
     config = json.load(f)
 camera_config = config["Camera"]
 

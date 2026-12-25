@@ -16,11 +16,11 @@ class Triangulation:
 
     def parallax_gate(self, feature_track: FeatureTrack, camstates: list[CameraState]) -> bool:
         # Check if the atleast two features in the feature track have sufficient ROTATION-compensated parallax for triangulation.
-        point0 = feature_track.get_point(0).undistort().pixel2normalized()
+        point0 = feature_track.get_point(0).undistort().pixel2normalized().array
         cam0 = id2state(feature_track.get_point(0).camid, camstates)
         G_C0_R = cam0.quaternion.rotationmat()
         for i in range(1, feature_track.numpoints):
-            pointi = feature_track.get_point(i).undistort().pixel2normalized()
+            pointi = feature_track.get_point(i).undistort().pixel2normalized().array
             cami = id2state(feature_track.get_point(i).camid, camstates)
 
             Ci_C0_R = cami.quaternion.rotationmat() @ G_C0_R.T
@@ -49,6 +49,8 @@ class Triangulation:
     def triangulate(self, camstates: list[CameraState], feature_track: FeatureTrack) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         # Triangulates a feature track using the camera states it is observed in and returns the residuals and Jacobians for the update step.
         # camstates: All camera states available in the MSCKF state.
+        self._logger.debug(f"Triangulating feature track {feature_track.featid} observed in camera states: {[point.camid for point in feature_track.points]}.")
+        self._logger.debug(f"Total camera states available: {[state.id for state in camstates]}.")
 
         zonedcamstates = self.get_zoned_camstates(feature_track, camstates)
 
@@ -79,12 +81,16 @@ class Triangulation:
                 self._logger.warning(f"Feature track {feature_track.featid} is behind camera {camstate.id}. Skipping this camera state.")
                 return np.array([]), np.array([])
 
+            if zhat > 50.0:
+                self._logger.warning(f"Feature track {feature_track.featid} is too far away from camera {camstate.id}. Skipping this camera state.")
+                return np.array([]), np.array([])
+
             pointi = feature_track.camid2point(camstate.id)
 
             if pointi is None:
                 continue
 
-            zi = pointi.undistort().pixel2normalized()
+            zi = pointi.undistort().pixel2normalized().array
             zihat = np.array([xhat/zhat, yhat/zhat])
 
             ri = zi - zihat

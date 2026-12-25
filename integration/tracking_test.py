@@ -1,6 +1,6 @@
 import cv2
 
-from ..camera.feature_tracks import FeatureTracks
+from ..camera.residualizer import Residualizer
 from core import logging
 import logging
 
@@ -18,7 +18,7 @@ def main():
 
     imglist = metainfo.iloc[:, 1]
 
-    tracker = FeatureTracks()
+    tracker = Residualizer()
 
 
     NUM_SAMPLES = 500

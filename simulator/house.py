@@ -132,9 +132,9 @@ def solid_house(center=np.array([0.0, 0.0, 0.0]), scale=1.0):
     )
 
     return {
-        "vertices": np.asarray(vertices, dtype=np.float32),
+        "vertices": np.asarray(vertices, dtype=np.float64),
         "triangles": np.asarray(triangles, dtype=np.uint32),
         "vertex_colors": np.asarray(vertex_colors, dtype=np.uint8),
-        "vertex_normals": np.asarray(vertex_normals, dtype=np.float32),
+        "vertex_normals": np.asarray(vertex_normals, dtype=np.float64),
         "panels": panels,
     }

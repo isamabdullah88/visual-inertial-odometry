@@ -17,6 +17,22 @@ class FeatureTrack:
 
         self._logger = logging.getLogger(name=__class__.__name__)
 
+    def __eq__(self, other):
+        if isinstance(other, FeatureTrack):
+            if self.featid != other.featid:
+                return False
+
+            if len(self.points) != len(other.points):
+                return False
+
+            for p1, p2 in zip(self.points, other.points):
+                if p1 != p2:
+                    return False
+
+            return True
+        
+        return False
+
     @property
     def numpoints(self) -> int:
         return len(self.points)
@@ -47,7 +63,7 @@ class FeatureTrack:
         for point in self.points:
             if point.camid == camid:
                 return point
-        self._logger.warning(f"Camera ID {camid} not found in feature track {self.featid}.")
+        # self._logger.warning(f"Camera ID {camid} not found in feature track {self.featid}.")
         return None
 
     def minpoints(self) -> bool:
@@ -55,6 +71,16 @@ class FeatureTrack:
             #self._logger.warning(f"Feature track {self.featid} has less than {MIN_NUM_POINTS_FOR_TRIANGULATION} points. Skipping triangulation.")
             return False
         return True
+
+    def remove_points(self, points: list[Point]):
+        removeidxs = []
+        for i, p in enumerate(self.points):
+            for point in points:
+                if p == point:
+                    removeidxs.append(i)
+
+        for i in sorted(removeidxs, reverse=True):
+            del self.points[i]
 
     def camera_baseline(self, camstates: list[CameraState]) -> bool:
         # Calculate the maximum baseline between a pair of camera states in which the feature was observed.
