@@ -4,7 +4,7 @@ from numpy.typing import NDArray
 from core import AngularVelocity, LinearAcceleration
 from imu import IMUState
 from .triangulation import Triangulation
-from .constants import CAM_STATE_DIMS, MIN_NUM_POINTS_FOR_TRIANGULATION
+from .constants import CAM_STATE_DIMS
 from imu.constants import IMU_STATE_DIMS, ZUPT_VEL_NOISE
 from .camera_state import CameraState
 from .feature_track import FeatureTrack
@@ -27,14 +27,10 @@ class Residualizer:
         r0 = []
         H0 = []
 
-        # self._logger.debug(f"Available feature ids: {', '.join(str(f.featid) for f in features)}")
-        # self._logger.debug(f"Avaialble camera state ids: {', '.join(str(c.id) for c in camstates)}")
-
         residualizedcount = 0
         for feature in features:
             # Make sure the feature has enough points for triangulation
             if not feature.minpoints():
-                # self._logger.warning(f"Feature track {feature.featid} does not have enough points for triangulation. Required: {MIN_NUM_POINTS_FOR_TRIANGULATION}, Found: {feature.numpoints}.")
                 continue
 
             # Camera baseline gate
@@ -105,13 +101,15 @@ class Residualizer:
 
         r = np.vstack((rv.reshape(-1, 1), rw.reshape(-1, 1), ra.reshape(-1, 1))).reshape(-1)
 
-        HI = np.zeros((9, IMU_STATE_DIMS))
-        HI[0:3, 6:9] = _skew(I_g.copy())
+        N = r.shape[0]
+
+        HI = np.zeros((N, IMU_STATE_DIMS))
         HI[0:3, 6:9] = np.eye(3)
-        HI[3:6, 3:6] = np.eye(3)
+        HI[0:3, 3:6] = np.eye(3)
+        HI[6:9, 0:3] = _skew(I_g.copy())
         HI[6:9, 9:12] = np.eye(3)
 
-        H = np.zeros((9, IMU_STATE_DIMS + CAM_STATE_DIMS * num_camstates))
+        H = np.zeros((N, IMU_STATE_DIMS + CAM_STATE_DIMS * num_camstates))
         H[:, :IMU_STATE_DIMS] = HI
 
         return H, r
