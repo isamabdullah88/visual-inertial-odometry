@@ -2,7 +2,7 @@
 import numpy as np
 from numpy.typing import NDArray
 from imu import IMUState, Position, Quaternion, IMU_STATE_DIMS
-from imu.constants import ZUPT_VEL_NOISE
+from imu.constants import ZUPT_VEL_NOISE, ZUPT_OMEGA_NOISE, ZUPT_ACC_NOISE
 from .constants import CAM_STATE_DIMS, NUM_RUNNING_CAMERA_STATES, NUM_STATES_TO_MARGINALIZE
 from sensors import CameraSensor, IMUSensor
 from .residualizer import Residualizer
@@ -86,9 +86,6 @@ class CameraStates:
 
     def update(self, P: NDArray[np.float64], marginalize: bool) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         if marginalize:
-            #self._logger.info("Marginalizing the oldest camera state to maintain {NUM_RUNNING_CAMERA_STATES} sliding window of states.")
-            # self._deleteidx = self.numstates - 1
-            # mstate = self.states[self._deleteidx]
             features, self._delete_camstates = self.feature_manager.marginalize(self.states, NUM_STATES_TO_MARGINALIZE)
             self._logger.debug(f"Marginalizing features: {[feature.featid for feature in features]} and camera states: {[state.id for state in self._delete_camstates]}")
         else:
@@ -129,8 +126,8 @@ class CameraStates:
     def getR0(self) -> NDArray[np.float64]:
         # Return the measurement noise covariance for ZUPT constraint
         R0 = np.zeros((9, 9))
-        R0[0:3, 0:3] = ZUPT_VEL_NOISE
-        R0[3:6, 3:6] = self.imu_sensor.NOISE_OMEGA * np.eye(3)
-        R0[6:9, 6:9] = self.imu_sensor.NOISE_ACC * np.eye(3)
+        R0[0:3, 0:3] = ZUPT_VEL_NOISE * np.eye(3)
+        R0[3:6, 3:6] = ZUPT_OMEGA_NOISE * np.eye(3)
+        R0[6:9, 6:9] = ZUPT_ACC_NOISE * np.eye(3)
 
         return R0
