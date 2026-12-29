@@ -74,8 +74,6 @@ class FeatureManager:
         self._logger.debug(f"All available features: {[feature.featid for feature in self.tracked_features]}")
         # Remove those points that are observed in the marginalized camera states even if all camera states are not in the feature track.
         for feature in self.tracked_features:
-            self._logger.debug(f"Looking at feature track {feature.featid}")
-            self._logger.debug(f"Feature track has following camera states: {[point.camid for point in feature.points]}")
             feature_ = None
 
             for point in feature.points:
@@ -94,12 +92,8 @@ class FeatureManager:
 
 
     def track(self, camid: int, imgprev: NDArray[np.uint8] | None, imgcurr: NDArray[np.uint8], C2_C1_R: NDArray[np.float64]):
-        dispimg = cv2.cvtColor(imgcurr.copy(), cv2.COLOR_GRAY2BGR)
-        # dispimg = imgcurr.copy()
+        # self.dispimg = cv2.cvtColor(imgcurr.copy(), cv2.COLOR_GRAY2BGR)
 
-        # self._logger.debug(f"All tracked features: ")
-        # for feature in self.tracked_features:
-        #     self._logger.debug(f"Feature {feature.featid} with cameras: {[point.camid for point in feature.points]}")
         features_prev, idx2idx = self.tracker.lastfeatures(self.tracked_features, False, False)
 
         if imgprev is not None: #and features_prev.shape[0] > 0:
@@ -118,23 +112,22 @@ class FeatureManager:
             self._trackid += 1
 
         self._logger.debug(f"Tracked {len(self.tracked_features)} features in total. Active features: {self.numactive_features()}. Complete features: {len(self.complete_features())}.")
-        for feature in self.tracked_features:
-            if feature.numpoints < 2:
-                continue
+        # for feature in self.tracked_features:
+        #     if feature.numpoints < 2:
+        #         continue
 
-            if not feature.active:
-                continue
+        #     if not feature.active:
+        #         continue
 
-            for point in feature.points:
-                x, y = int(point.array[0]), int(point.array[1])
-                cv2.circle(dispimg, (x, y), 1, (0, 255, 0), -1)
+            # for point in feature.points:
+                # x, y = int(point.array[0]), int(point.array[1])
+                # cv2.circle(self.dispimg, (x, y), 1, (0, 255, 0), -1)
 
             x, y = int(feature.points[-1].array[0]), int(feature.points[-1].array[1])
-            cv2.circle(dispimg, (x, y), 3, (0, 0, 255), -1)
-            # cv2.putText(dispimg, f"ID: {feature.featid}", (x + 5, y - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1)
+            cv2.circle(self.dispimg, (x, y), 3, (0, 0, 255), -1)
 
-        cv2.imshow("Tracked Features", dispimg)
-        cv2.waitKey(1)
+        # cv2.imshow("Tracked Features", dispimg)
+        # cv2.waitKey(1)
 
 
     def isZUPT(self, features_prev: NDArray[np.float64], features_curr: NDArray[np.float64]) -> bool:
@@ -143,7 +136,6 @@ class FeatureManager:
             return False
 
         baselines = np.linalg.norm(features_curr - features_prev, axis=1)
-        self._logger.debug(f"Baseline shape: {baselines.shape}. Baselines: {baselines}.")
         median_baseline = np.median(baselines)
         self._logger.debug(f"Median baseline between tracked features: {median_baseline:.4f}. ZUPT threshold: {FEATURES_BASELINE_THRESHOLD:.4f}.")
 

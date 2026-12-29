@@ -90,8 +90,8 @@ class IMUState:
 
     def isZUPT(self) -> bool:
         # Check if the IMU is stationary or hovering based on recent readings
-        omega_ = [reading.array for reading in self._omega_readings]
-        acc_ = [reading.array for reading in self._acc_readings]
+        omega_ = np.array([reading.array for reading in self._omega_readings]).reshape(-1, 3)
+        acc_ = np.array([reading.array for reading in self._acc_readings]).reshape(-1, 3)
 
         self._omega_mean = AngularVelocity(np.mean(omega_, axis=0))
         self._acc_mean = LinearAcceleration(np.mean(acc_, axis=0))

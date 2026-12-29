@@ -49,7 +49,7 @@ class CovarianceMatrix:
         G = self.GMatrix(quat)
         Phi = self.PhiMatrix(F, dt)
         
-        self.matrix = Phi @ self.matrix @ Phi.T + G @ self.Q @ G.T * dt
+        self.matrix = Phi @ self.matrix @ Phi.T + G @ (self.Q * dt) @ G.T * dt
 
     def positioncov(self):
         return self.matrix[12:15, 12:15]
