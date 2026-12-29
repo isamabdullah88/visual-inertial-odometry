@@ -3,6 +3,7 @@ import numpy as np
 from numpy.typing import NDArray
 from camera import CameraStates
 from imu import IMUState
+from imu.constants import ZUPT_ENABLED
 from core import AngularVelocity, LinearAcceleration
 
 import logging
@@ -39,17 +40,20 @@ class State:
         self.P = (self.P + self.P.T) / 2  # enforce symmetry
 
     def augment(self, img: NDArray[np.uint8]):
+
+        if ZUPT_ENABLED and self.imu_state.isZUPT() and self.camera_states.isZUPT():
+            omega_mean, acc_mean = self.imu_state.get_meanZUPT()
+            self.update(angvel=omega_mean, acc=acc_mean, marginalize=False)
+            return
+
         # Create a new camera state based on the current IMU state
         self.camera_states.addstate(self.imu_state.quaternion, self.imu_state.position, img)
+        self.imu_state.reset_readings()
 
         self.augment_covariance()
 
-        if self.imu_state.isZUPT() and self.camera_states.isZUPT():
-            omega_mean, acc_mean = self.imu_state.get_meanZUPT()
-            self.update(angvel=omega_mean, acc=acc_mean, marginalize=False)
 
         if self.camera_states.exceeds_window():
-            #self._logger.info(f"Camera state window exceeded: {self.camera_states.numstates}. Marginalizing the oldest camera state.")
             self.update(marginalize=True)
 
 
@@ -91,7 +95,6 @@ class State:
     def correct(self, deltax: NDArray[np.float64]):
         # Correct the IMU state
         self.imu_state.correctIMU(deltax[:self.imu_state.STATE_DIM])
-        #self._logger.debug(f"Correcting IMU state with deltax: {deltax[:self.imu_state.STATE_DIM]}")
 
         # Correct the camera states
         self.camera_states.correct(deltax[self.imu_state.STATE_DIM:])
@@ -103,8 +106,6 @@ class State:
         if (angvel is not None) and (acc is not None):
             H0, r0 = self.camera_states.residualize_ZUPT(self.imu_state, angvel, acc)
             R0 = self.camera_states.getR0()
-
-            self._logger.debug(f"R0 {R0.shape} and H0 {H0.shape} and r0 {r0.shape} shapes")
             
             self._logger.info(f"ZUPT constraint applied. State and Covariance updated.")
         else:
@@ -121,21 +122,13 @@ class State:
 
         if marginalize:
             deleteidxs = self.camera_states.delete_states()
-            self._logger.debug(f"Deleted camera states: {[state.id for state in self.camera_states._delete_camstates]}. Total camera states remaining: {self.camera_states.numstates}.")
 
             if deleteidxs is None:
-                self._logger.warning("No camera states were deleted. Skipping covariance update.")
                 return
 
-            self._logger.debug(f"P shape before: {self.P.shape}")
             mask = np.ones(self.P.shape[0], dtype=bool)
             for idx in deleteidxs:
                 startidx = self.imu_state.STATE_DIM + idx * self.camera_states.STATE_DIM
                 mask[startidx: startidx + self.camera_states.STATE_DIM] = False
 
-            # self.P = np.delete(self.P, slice(self.imu_state.STATE_DIM, self.imu_state.STATE_DIM + self.camera_states.STATE_DIM), axis=1)
-            # self.P = np.delete(self.P, slice(self.imu_state.STATE_DIM, self.imu_state.STATE_DIM + self.camera_states.STATE_DIM), axis=0)
-            self._logger.debug(f"Deleting camera states at indices: {deleteidxs}. New mask: {mask}")
             self.P = self.P[np.ix_(mask, mask)]
-
-            self._logger.debug(f"P shape after: {self.P.shape}")
