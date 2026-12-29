@@ -14,6 +14,9 @@ Link to HQ demo video: https://youtu.be/UW9YKm9kHpg
 ## EuRoC Dataset Run
 
 
+<img width="720" height="465" alt="preview" src="https://github.com/user-attachments/assets/752eb5c2-ade3-42da-9f78-28f194163896" />
+
+Link to HQ full demo video: https://youtu.be/w7fUwpF4F8U
 
 
 
