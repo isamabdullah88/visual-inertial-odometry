@@ -91,7 +91,7 @@ class EuRoCDataset:
             "bias_omega": self.gtdata.iloc[self.gt_idx, 11:14].to_numpy(dtype=np.float64),
             "bias_acceleration": self.gtdata.iloc[self.gt_idx, 14:17].to_numpy(dtype=np.float64)
         }
-        self.gt_idx += 1
+        # self.gt_idx += 1
         return data
 
     def synchronized_readings(self):
@@ -111,6 +111,7 @@ class EuRoCDataset:
             }]
             self.imut_idx += 1
             self.camt_idx += 1
+            self.gt_idx += 1
             return data
 
         if imut0 < camt < imut1:
@@ -133,6 +134,7 @@ class EuRoCDataset:
             }]
             self.imut_idx += 1
             self.camt_idx += 1
+            self.gt_idx += 1
             return data
 
         #self._logger.info(f"No camera image available for IMU timestamp {imut0}. Returning only IMU readings.")
@@ -142,6 +144,7 @@ class EuRoCDataset:
             "imu_acceleration": self.imu_acceleration[self.imut_idx],
             "cam_img": None
         }]
+        self.gt_idx += 1
         self.imut_idx += 1
         return data
 
