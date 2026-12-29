@@ -3,10 +3,19 @@
 A from-scratch Python implementation of the **Multi-State Constraint Kalman Filter (MSCKF)** for monocular Visual-Inertial Odometry (VIO), derived and built from first principles without relying on VIO/SLAM libraries or nonlinear solver frameworks.
 
 ---
+## Simulation Results
 
 <img width="900" height="565" alt="demo" src="https://github.com/user-attachments/assets/c1542a4d-1270-4a4b-ab8e-d1057d8da655" />
 
 Link to HQ demo video: https://youtu.be/UW9YKm9kHpg
+
+---
+
+## EuRoC Dataset Run
+
+
+
+
 
 ---
 
@@ -45,7 +54,7 @@ Link to HQ demo video: https://youtu.be/UW9YKm9kHpg
 ## Roadmap
 
 - [x] MSCKF implementation and verification on simulator in Python.
-- [ ] Improve front-end and verify on real-world datasets.
+- [x] Improve front-end and verify on real-world datasets.
 - [ ] Build the algorithm in C++.
 - [ ] Deploy on a real robot.
 
